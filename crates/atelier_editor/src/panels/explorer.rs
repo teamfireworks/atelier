@@ -1,6 +1,11 @@
 use self::search::Search;
 use crate::{Editor, commands::Command};
-use atelier_ui::{text_field::TextField, theme::Theme, toolbar::Toolbar};
+use atelier_ui::{
+    class_icons::{ClassIcon, ClassIcons},
+    text_field::TextField,
+    theme::Theme,
+    toolbar::Toolbar,
+};
 use std::cell::Cell;
 
 mod query;
@@ -10,6 +15,28 @@ const DESELECT_ALL: egui::KeyboardShortcut =
     egui::KeyboardShortcut::new(egui::Modifiers::NONE, egui::Key::Escape);
 const SELECT_ALL: egui::KeyboardShortcut =
     egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::A);
+
+const SERVICES: [&str; 19] = [
+    "ReplicatedFirst",
+    "ReplicatedStorage",
+    "ServerStorage",
+    "ServerScriptService",
+    "Debris",
+    "MaterialService",
+    "Workspace",
+    "Lighting",
+    "CoreGui",
+    "PluginGuiService",
+    "RobloxPluginGuiService",
+    "StarterGui",
+    "SoundService",
+    "Players",
+    "StarterPack",
+    "StarterPlayer",
+    "Teams",
+    "TextChatService",
+    "VoiceChatService",
+];
 
 #[derive(Clone, Copy)]
 struct Hover {
@@ -30,12 +57,15 @@ pub struct Explorer {
     filter: Option<Search>,
     tree: egui_ltreeview::TreeViewState<ree::InstanceId>,
     results: egui_ltreeview::TreeViewState<ree::InstanceId>,
+    icons: ClassIcons,
 }
 
 impl Explorer {
     fn children(editor: &Editor, id: ree::InstanceId) -> Vec<ree::InstanceId> {
         let mut children = editor.place.children(id);
-        children.sort_by_cached_key(|&child| editor.place.name(child).to_lowercase());
+        children.sort_by_cached_key(|&child| {
+            editor.place.class_name(child).to_lowercase() + &editor.place.name(child).to_lowercase()
+        });
         children
     }
 
@@ -52,6 +82,7 @@ impl Explorer {
     fn build_children_nodes(
         editor: &Editor,
         builder: &mut egui_ltreeview::TreeViewBuilder<ree::InstanceId>,
+        icons: &mut ClassIcons,
         id: ree::InstanceId,
         rows: Rows<'_>,
         search: Option<&Search>,
@@ -94,6 +125,13 @@ impl Explorer {
                 ui.add(egui::Label::new(label.clone()).truncate());
             });
 
+        let class = editor.place.class_id(id);
+        if let Some(icon) = icons.get(editor.place.reflection(), class) {
+            node = node.icon(move |ui| {
+                ui.add(ClassIcon(icon.clone()));
+            });
+        }
+
         if children.is_empty() {
             let nested = builder.parent_id().is_some();
             node = node.closer(move |ui, _| {
@@ -113,7 +151,7 @@ impl Explorer {
 
         if builder.node(node) {
             for &child in children {
-                Self::build_children_nodes(editor, builder, child, rows, search);
+                Self::build_children_nodes(editor, builder, icons, child, rows, search);
             }
         }
 
@@ -145,6 +183,7 @@ impl Explorer {
         }
 
         let filter = self.filter.as_ref();
+        let icons = &mut self.icons;
         let tree = match filter {
             Some(_) => &mut self.results,
             None => &mut self.tree,
@@ -170,12 +209,20 @@ impl Explorer {
                     .show_state(ui, tree, |builder| match filter {
                         Some(search) => {
                             for &id in &search.roots {
-                                Self::build_children_nodes(editor, builder, id, rows, filter);
+                                Self::build_children_nodes(
+                                    editor, builder, icons, id, rows, filter,
+                                );
                             }
                         }
                         None => {
-                            for id in editor.place.children(editor.place.world().game) {
-                                Self::build_children_nodes(editor, builder, id, rows, None);
+                            for service in SERVICES {
+                                let game = editor.place.world().game;
+                                let dom = editor.place.dom();
+                                if let Some(id) = dom.find_child(game, service.as_bytes()) {
+                                    Self::build_children_nodes(
+                                        editor, builder, icons, id, rows, None,
+                                    );
+                                };
                             }
                         }
                     });

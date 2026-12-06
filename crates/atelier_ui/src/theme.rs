@@ -101,7 +101,7 @@ impl Palette {
     }
 
     pub fn divider(&self) -> Color32 {
-        let amount = if self.dark { 0.6 } else { 0.15 };
+        let amount = if self.dark { 0.8 } else { 0.2 };
         lerp(self.background, Color32::BLACK, amount)
     }
 }

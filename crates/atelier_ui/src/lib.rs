@@ -1,4 +1,5 @@
 pub mod button;
+pub mod class_icons;
 pub mod context_menu;
 pub mod cover_image;
 pub mod fonts;
