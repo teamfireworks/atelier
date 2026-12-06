@@ -1,5 +1,5 @@
 use super::{Explorer, query::Query};
-use crate::Editor;
+use crate::{Editor, panels::explorer::nodes::sorted_children};
 use atelier_place::DomVersion;
 
 pub struct Search {
@@ -44,7 +44,7 @@ impl Search {
             self.matched.insert(id);
         }
 
-        let children: Vec<_> = Explorer::children(editor, id)
+        let children: Vec<_> = sorted_children(editor, id)
             .into_iter()
             .filter(|&child| self.visit(editor, query, child))
             .collect();
