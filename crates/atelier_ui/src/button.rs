@@ -31,6 +31,7 @@ pub struct Button {
     tone: Tone,
     ghost: bool,
     selected: bool,
+    min_size: Option<egui::Vec2>,
 }
 
 impl Button {
@@ -51,6 +52,11 @@ impl Button {
 
     pub fn tone(mut self, tone: Tone) -> Self {
         self.tone = tone;
+        self
+    }
+
+    pub fn min_size(mut self, min_size: egui::Vec2) -> Self {
+        self.min_size = Some(min_size);
         self
     }
 
@@ -99,7 +105,10 @@ impl egui::Widget for Button {
     fn ui(self, ui: &mut egui::Ui) -> egui::Response {
         let theme = Theme::of(ui);
         let height = theme.control_height;
-        let min_size = if self.is_square() {
+
+        let min_size = if let Some(min_size) = self.min_size {
+            min_size
+        } else if self.is_square() {
             egui::Vec2::splat(height)
         } else {
             egui::vec2(0.0, height)

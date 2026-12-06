@@ -1,7 +1,10 @@
 use rbx_dom_weak::types::{CFrame, NumberRange, Rect, UDim, UDim2, Variant, Vector2, Vector3};
+use ree::value::ContentValue;
+use std::rc::Rc;
 
 pub mod cframe;
 pub mod editor;
+pub mod instance;
 pub mod number;
 pub mod number_range;
 pub mod rect;
@@ -14,6 +17,11 @@ pub fn format(value: &ree::Value) -> Option<String> {
     match value {
         ree::Value::Number(n) => Some(number::format(*n)),
         ree::Value::String(s) => Some(s.to_str_lossy().to_string()),
+        ree::Value::Content(content) => match &**content {
+            ContentValue::None => Some(String::new()),
+            ContentValue::Uri(uri) => Some(uri.to_str_lossy().to_string()),
+            _ => None,
+        },
         _ => Compound::of(value).map(Compound::format),
     }
 }
@@ -22,6 +30,10 @@ pub fn parse(like: &ree::Value, text: &str) -> Option<ree::Value> {
     match like {
         ree::Value::Number(_) => number::parse(text).map(ree::Value::Number),
         ree::Value::String(_) => Some(ree::Value::String(text.into())),
+        ree::Value::Content(_) => Some(ree::Value::Content(Rc::new(match text.trim() {
+            "" => ContentValue::None,
+            uri => ContentValue::Uri(uri.into()),
+        }))),
         _ => Compound::of(like)?.parse(text).map(Compound::into_value),
     }
 }
@@ -39,6 +51,29 @@ pub fn set_component(value: &mut ree::Value, index: usize, component: &ree::Valu
 
     compound.set_component(index, component);
     *value = compound.into_value();
+}
+
+pub fn summary(value: &ree::Value) -> String {
+    match value {
+        ree::Value::Nil | ree::Value::NoInstance => "Empty".to_owned(),
+        ree::Value::NumberSequence(sequence) => {
+            let values = sequence.keypoints.iter().map(|keypoint| keypoint.value);
+            match (values.clone().reduce(f32::min), values.reduce(f32::max)) {
+                (Some(min), Some(max)) if min == max => number::format_f32(min),
+                (Some(min), Some(max)) => {
+                    format!("{} – {}", number::format_f32(min), number::format_f32(max))
+                }
+                _ => "Empty".to_owned(),
+            }
+        }
+        ree::Value::ColorSequence(sequence) => {
+            format!("{} keypoints", sequence.keypoints.len())
+        }
+        ree::Value::Font(font) => font.family.to_str_lossy().to_string(),
+        ree::Value::Content(_) => "Object".to_owned(),
+        ree::Value::Dom(variant) => format!("{:?}", variant.ty()),
+        other => format!("{other:?}"),
+    }
 }
 
 pub fn key(value: &ree::Value) -> String {
@@ -62,10 +97,10 @@ impl Compound {
             ree::Value::Vector2(v) => Self::Vector2(*v),
             ree::Value::Vector3(v) => Self::Vector3(*v),
             ree::Value::UDim(v) => Self::UDim(*v),
+            ree::Value::UDim2(v) => Self::UDim2(*v),
+            ree::Value::Rect(v) => Self::Rect(*v),
+            ree::Value::NumberRange(v) => Self::NumberRange(*v),
             ree::Value::Dom(variant) => match &**variant {
-                Variant::UDim2(v) => Self::UDim2(*v),
-                Variant::Rect(v) => Self::Rect(*v),
-                Variant::NumberRange(v) => Self::NumberRange(*v),
                 Variant::CFrame(v) => Self::CFrame(*v),
                 _ => return None,
             },
@@ -74,16 +109,14 @@ impl Compound {
     }
 
     fn into_value(self) -> ree::Value {
-        let dom = |variant: Variant| ree::Value::Dom(variant.into());
-
         match self {
             Self::Vector2(v) => ree::Value::Vector2(v),
             Self::Vector3(v) => ree::Value::Vector3(v),
             Self::UDim(v) => ree::Value::UDim(v),
-            Self::UDim2(v) => dom(Variant::UDim2(v)),
-            Self::Rect(v) => dom(Variant::Rect(v)),
-            Self::NumberRange(v) => dom(Variant::NumberRange(v)),
-            Self::CFrame(v) => dom(Variant::CFrame(v)),
+            Self::UDim2(v) => ree::Value::UDim2(v),
+            Self::Rect(v) => ree::Value::Rect(v),
+            Self::NumberRange(v) => ree::Value::NumberRange(v),
+            Self::CFrame(v) => ree::Value::Dom(Variant::CFrame(v).into()),
         }
     }
 

@@ -49,7 +49,15 @@ impl egui::Widget for &mut ValueEditor<'_> {
 
         match &mut *self.value {
             ree::Value::Bool(v) => {
-                let mut response = ui.add(egui::Checkbox::without_text(v).indeterminate(mixed));
+                let text = if self.mixed {
+                    "Mixed"
+                } else if *v {
+                    "True"
+                } else {
+                    "False"
+                };
+
+                let mut response = ui.add(egui::Checkbox::new(v, text).indeterminate(mixed));
                 if mixed && response.changed() {
                     *v = true;
                     response.mark_changed();
@@ -65,6 +73,7 @@ impl egui::Widget for &mut ValueEditor<'_> {
             }
 
             ree::Value::Number(v) => {
+                ui.spacing_mut().interact_size.x = ui.available_width();
                 ui.add(egui::DragValue::new(v).custom_formatter(|n, _| number::format(n)))
             }
 
@@ -95,7 +104,9 @@ impl egui::Widget for &mut ValueEditor<'_> {
                 response
             }
 
-            v => ui.label(format!("{v:?}")),
+            v => {
+                ui.add(egui::Label::new(egui::RichText::new(values::summary(v)).weak()).truncate())
+            }
         }
     }
 }

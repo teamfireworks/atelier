@@ -23,6 +23,12 @@ impl EditorView {
     pub fn show(&mut self, ctx: &egui::Context) {
         Chrome::show(ctx, &mut self.editor);
 
+        if self.editor.picking.is_some()
+            && ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+        {
+            self.editor.picking = None;
+        }
+
         let theme = Theme::of_ctx(ctx);
         egui::CentralPanel::default()
             .frame(

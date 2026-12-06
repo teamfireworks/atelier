@@ -1,6 +1,7 @@
 use self::search::Search;
 use crate::{Editor, commands::Command};
 use atelier_ui::{text_field::TextField, theme::Theme, toolbar::Toolbar};
+use std::cell::Cell;
 
 mod query;
 mod search;
@@ -9,6 +10,19 @@ const DESELECT_ALL: egui::KeyboardShortcut =
     egui::KeyboardShortcut::new(egui::Modifiers::NONE, egui::Key::Escape);
 const SELECT_ALL: egui::KeyboardShortcut =
     egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::A);
+
+#[derive(Clone, Copy)]
+struct Hover {
+    row: egui::Rect,
+    pickable: bool,
+}
+
+#[derive(Clone, Copy)]
+struct Rows<'a> {
+    layer: egui::LayerId,
+    x: egui::Rangef,
+    hover: &'a Cell<Option<Hover>>,
+}
 
 #[derive(Default)]
 pub struct Explorer {
@@ -39,7 +53,7 @@ impl Explorer {
         editor: &Editor,
         builder: &mut egui_ltreeview::TreeViewBuilder<ree::InstanceId>,
         id: ree::InstanceId,
-        layer: egui::LayerId,
+        rows: Rows<'_>,
         search: Option<&Search>,
     ) {
         let name = editor.place.name(id);
@@ -60,14 +74,30 @@ impl Explorer {
             _ => name.into(),
         };
 
+        let pickable = editor
+            .picking
+            .as_ref()
+            .is_some_and(|pick| editor.place.is_a(id, &pick.class));
+
         let mut node = egui_ltreeview::NodeBuilder::dir(id)
             .default_open(search.is_some())
-            .label(label);
+            .label_ui(move |ui| {
+                let row = egui::Rect::from_x_y_ranges(rows.x, ui.max_rect().y_range());
+                if ui
+                    .ctx()
+                    .pointer_hover_pos()
+                    .is_some_and(|pointer| row.contains(pointer))
+                {
+                    rows.hover.set(Some(Hover { row, pickable }));
+                }
+
+                ui.add(egui::Label::new(label.clone()).truncate());
+            });
 
         if children.is_empty() {
             let nested = builder.parent_id().is_some();
             node = node.closer(move |ui, _| {
-                if nested && ui.layer_id() == layer {
+                if nested && ui.layer_id() == rows.layer {
                     const HOOK_INSET: f32 = 2.0;
 
                     let rect = ui.max_rect();
@@ -83,7 +113,7 @@ impl Explorer {
 
         if builder.node(node) {
             for &child in children {
-                Self::build_children_nodes(editor, builder, child, layer, search);
+                Self::build_children_nodes(editor, builder, child, rows, search);
             }
         }
 
@@ -124,31 +154,58 @@ impl Explorer {
             tree.set_selected(editor.selection.clone());
         }
 
+        let hover = Cell::new(None);
+
         let (response, actions) = egui::ScrollArea::both()
             .auto_shrink(false)
             .show(ui, |ui| {
-                let layer = ui.layer_id();
-                egui_ltreeview::TreeView::new(ui.make_persistent_id("explorer")).show_state(
-                    ui,
-                    tree,
-                    |builder| match filter {
+                let background = ui.painter().add(egui::Shape::Noop);
+                let rows = Rows {
+                    layer: ui.layer_id(),
+                    x: ui.max_rect().x_range(),
+                    hover: &hover,
+                };
+
+                let shown = egui_ltreeview::TreeView::new(ui.make_persistent_id("explorer"))
+                    .show_state(ui, tree, |builder| match filter {
                         Some(search) => {
                             for &id in &search.roots {
-                                Self::build_children_nodes(editor, builder, id, layer, filter);
+                                Self::build_children_nodes(editor, builder, id, rows, filter);
                             }
                         }
                         None => {
                             for id in editor.place.children(editor.place.world().game) {
-                                Self::build_children_nodes(editor, builder, id, layer, None);
+                                Self::build_children_nodes(editor, builder, id, rows, None);
                             }
                         }
-                    },
-                )
+                    });
+
+                if let Some(Hover { row, pickable }) = hover.get()
+                    && shown.0.contains_pointer()
+                {
+                    let visuals = ui.visuals();
+                    let fill = if editor.picking.is_some() && pickable {
+                        visuals.selection.bg_fill
+                    } else {
+                        visuals.widgets.hovered.weak_bg_fill
+                    };
+
+                    ui.painter()
+                        .set(background, egui::Shape::rect_filled(row, 0.0, fill));
+                }
+
+                shown
             })
             .inner;
 
         for action in actions {
             match action {
+                egui_ltreeview::Action::SetSelected(ids) if editor.picking.is_some() => {
+                    if let &[target] = ids.as_slice() {
+                        editor.pick(target);
+                    }
+                }
+
                 egui_ltreeview::Action::SetSelected(ids) => {
                     editor.commands.push(Command::SetSelection(ids))
                 }
@@ -166,6 +223,15 @@ impl Explorer {
 
                 _ => {}
             }
+        }
+
+        if editor.picking.is_some() && response.contains_pointer() {
+            let pickable = hover.get().is_some_and(|hover| hover.pickable);
+            ui.ctx().set_cursor_icon(if pickable {
+                egui::CursorIcon::Crosshair
+            } else {
+                egui::CursorIcon::NotAllowed
+            });
         }
 
         if ui.input_mut(|input| input.consume_shortcut(&DESELECT_ALL)) {

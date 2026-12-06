@@ -14,7 +14,7 @@ pub struct Recents {
 
 impl Recents {
     const KEY: &str = "recents";
-    const LIMIT: usize = 50;
+    const LIMIT: usize = 256;
 
     pub fn load(storage: Option<&dyn eframe::Storage>) -> Self {
         storage

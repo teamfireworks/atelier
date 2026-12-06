@@ -12,8 +12,12 @@ impl Row {
         let clip = ui.clip_rect();
         let left = ui.cursor().left();
 
+        let scroll = &ui.spacing().scroll;
+        let gutter = scroll.bar_inner_margin + scroll.bar_width + scroll.bar_outer_margin;
+        let right = clip.right() - gutter;
+
         let (row, _) = ui.allocate_exact_size(
-            egui::vec2((clip.right() - left).max(0.0), theme.row_height),
+            egui::vec2((right - left).max(0.0), theme.row_height),
             egui::Sense::hover(),
         );
 
@@ -23,7 +27,6 @@ impl Row {
 
         Self::cell(ui, name, |ui| {
             ui.add(egui::Label::new(egui::RichText::new(label).weak()).truncate())
-                .on_hover_text(label)
         });
 
         Self::cell(ui, value, add_value)

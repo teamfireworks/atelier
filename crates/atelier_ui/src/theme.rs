@@ -142,7 +142,7 @@ impl Default for Theme {
             colors: Palette::dark(),
             control_height: 24.0,
             row_height: 28.0,
-            spacing: 6.0,
+            spacing: 4.0,
             label_fraction: 0.5,
             divider_width: 1.0,
             radius: 4,

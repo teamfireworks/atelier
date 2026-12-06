@@ -1,8 +1,13 @@
 use crate::{
-    Editor,
+    Editor, Pick,
     commands::Command,
-    panels::properties::{categories::categorize, row::Row, values::editor::ValueEditor},
+    panels::properties::{
+        categories::{Property, categorize},
+        row::Row,
+        values::{editor::ValueEditor, instance::InstanceField},
+    },
 };
+use atelier_place::Place;
 use atelier_ui::{text_field::TextField, theme::Theme, toolbar::Toolbar};
 
 mod categories;
@@ -36,10 +41,13 @@ impl Properties {
         search: &str,
     ) {
         let mut changes = Vec::new();
+        let mut pick_request = None;
 
         {
             let categories = categorize(editor, ids, search);
-            let reflection = editor.place.reflection();
+            let picking = editor.picking.as_ref().map(|pick| pick.name);
+            let place = &editor.place;
+            let reflection = place.reflection();
 
             for category in categories {
                 builder.node(
@@ -48,26 +56,54 @@ impl Properties {
                 );
 
                 for mut property in category.properties {
-                    let context = Context {
-                        name: property.name,
-                        read_only: property.read_only,
-                        reflection,
+                    let changed = if property.instance_class.is_some() {
+                        let is_picking = picking == Some(property.name);
+                        let (changed, pick) =
+                            Self::add_instance(builder, place, &mut property, is_picking);
+
+                        if pick {
+                            pick_request = property
+                                .instance_class
+                                .clone()
+                                .map(|class| (property.name, class));
+                        }
+
+                        changed
+                    } else {
+                        let context = Context {
+                            name: property.name,
+                            read_only: property.read_only,
+                            reflection,
+                        };
+
+                        Self::add_value(
+                            builder,
+                            &context,
+                            &mut Vec::new(),
+                            &property.label,
+                            &mut property.value,
+                            property.mixed,
+                        )
                     };
 
-                    if Self::add_value(
-                        builder,
-                        &context,
-                        &mut Vec::new(),
-                        &property.label,
-                        &mut property.value,
-                        property.mixed,
-                    ) {
+                    if changed {
                         changes.push((property.name, property.value));
                     }
                 }
 
                 builder.close_dir();
             }
+        }
+
+        if let Some((name, class)) = pick_request {
+            editor.picking = match editor.picking.take() {
+                Some(pick) if pick.name == name => None,
+                _ => Some(Pick {
+                    ids: ids.to_vec(),
+                    name,
+                    class,
+                }),
+            };
         }
 
         for (name, value) in changes {
@@ -79,6 +115,41 @@ impl Properties {
                 });
             }
         }
+    }
+
+    fn add_instance(
+        builder: &mut egui_ltreeview::TreeViewBuilder<Node>,
+        place: &Place,
+        property: &mut Property,
+        picking: bool,
+    ) -> (bool, bool) {
+        let mut changed = false;
+        let mut pick = false;
+
+        builder.node(
+            egui_ltreeview::NodeBuilder::leaf(Node::Property(property.name)).label_ui(|ui| {
+                ui.spacing_mut().interact_size.y = Theme::of(ui).control_height;
+                let response = Row::show(ui, &property.label, |ui| {
+                    ui.add_enabled_ui(!property.read_only, |ui| {
+                        let field = InstanceField {
+                            value: &mut property.value,
+                            place,
+                            mixed: property.mixed,
+                            picking,
+                            clearable: property.label != "Parent",
+                        }
+                        .show(ui);
+
+                        pick |= field.pick;
+                        field.response
+                    })
+                    .inner
+                });
+                changed |= response.changed();
+            }),
+        );
+
+        (changed, pick)
     }
 
     fn add_value(
