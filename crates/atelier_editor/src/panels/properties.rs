@@ -1,15 +1,25 @@
-use crate::{Editor, commands::Command, panels::properties::collection::Collection};
+use crate::{
+    Editor,
+    commands::Command,
+    panels::properties::{categories::categorize, row::Row, values::editor::ValueEditor},
+};
 use atelier_ui::{text_field::TextField, theme::Theme, toolbar::Toolbar};
-use std::collections::HashSet;
 
-mod collection;
-mod property;
-mod value_editor;
+mod categories;
+mod row;
+mod values;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Node {
-    Category(usize),
+    Category(String),
     Property(ree::NameId),
+    Component(ree::NameId, Vec<usize>),
+}
+
+struct Context<'a> {
+    name: ree::NameId,
+    read_only: bool,
+    reflection: &'a ree::Reflection,
 }
 
 #[derive(Default)]
@@ -19,45 +29,125 @@ pub struct Properties {
 }
 
 impl Properties {
-    fn build_property_nodes(
+    fn add_categories(
         builder: &mut egui_ltreeview::TreeViewBuilder<Node>,
         editor: &mut Editor,
-        id: ree::InstanceId,
+        ids: &[ree::InstanceId],
+        search: &str,
     ) {
-        for (
-            idx,
-            Collection {
-                category,
-                properties,
-            },
-        ) in collection::collect(editor, id).into_iter().enumerate()
-        {
-            builder.node(
-                egui_ltreeview::NodeBuilder::dir(Node::Category(idx)).label(category.as_str()),
-            );
+        let mut changes = Vec::new();
 
-            for mut property in properties {
-                let mut changed = false;
+        {
+            let categories = categorize(editor, ids, search);
+            let reflection = editor.place.reflection();
+
+            for category in categories {
                 builder.node(
-                    egui_ltreeview::NodeBuilder::leaf(Node::Property(property.name)).label_ui(
-                        |ui| {
-                            ui.spacing_mut().interact_size.y = Theme::of(ui).control_height;
-                            changed = property.show(ui, editor).changed();
-                        },
-                    ),
+                    egui_ltreeview::NodeBuilder::dir(Node::Category(category.name.clone()))
+                        .label(category.name),
                 );
 
-                if changed {
-                    editor.commands.push(Command::SetProperty {
-                        id,
+                for mut property in category.properties {
+                    let context = Context {
                         name: property.name,
-                        value: property.value,
-                    });
-                }
-            }
+                        read_only: property.read_only,
+                        reflection,
+                    };
 
-            builder.close_dir();
+                    if Self::add_value(
+                        builder,
+                        &context,
+                        &mut Vec::new(),
+                        &property.label,
+                        &mut property.value,
+                        property.mixed,
+                    ) {
+                        changes.push((property.name, property.value));
+                    }
+                }
+
+                builder.close_dir();
+            }
         }
+
+        for (name, value) in changes {
+            for &id in ids {
+                editor.commands.push(Command::SetProperty {
+                    id,
+                    name,
+                    value: value.clone(),
+                });
+            }
+        }
+    }
+
+    fn add_value(
+        builder: &mut egui_ltreeview::TreeViewBuilder<Node>,
+        context: &Context,
+        path: &mut Vec<usize>,
+        label: &str,
+        value: &mut ree::Value,
+        mixed: bool,
+    ) -> bool {
+        let node = if path.is_empty() {
+            Node::Property(context.name)
+        } else {
+            Node::Component(context.name, path.clone())
+        };
+
+        let id = egui::Id::new(("property", context.name, path.as_slice()));
+        let components = if mixed {
+            Vec::new()
+        } else {
+            values::components(value)
+        };
+
+        let mut changed = false;
+        let add_row = |ui: &mut egui::Ui| {
+            ui.spacing_mut().interact_size.y = Theme::of(ui).control_height;
+            let response = Row::show(ui, label, |ui| {
+                ui.add_enabled(
+                    !context.read_only,
+                    &mut ValueEditor {
+                        id,
+                        value: &mut *value,
+                        reflection: context.reflection,
+                        mixed,
+                    },
+                )
+            });
+            changed |= response.changed();
+        };
+
+        if components.is_empty() {
+            builder.node(egui_ltreeview::NodeBuilder::leaf(node).label_ui(add_row));
+            return changed;
+        }
+
+        builder.node(
+            egui_ltreeview::NodeBuilder::dir(node)
+                .default_open(false)
+                .label_ui(add_row),
+        );
+
+        for (index, (component_label, mut component)) in components.into_iter().enumerate() {
+            path.push(index);
+            if Self::add_value(
+                builder,
+                context,
+                path,
+                component_label,
+                &mut component,
+                false,
+            ) {
+                values::set_component(value, index, &component);
+                changed = true;
+            }
+            path.pop();
+        }
+
+        builder.close_dir();
+        changed
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, editor: &mut Editor) {
@@ -72,17 +162,12 @@ impl Properties {
             );
         });
 
-        let &[id] = editor.selection.as_slice() else {
-            ui.centered_and_justified(|ui| {
-                ui.weak(if editor.selection.is_empty() {
-                    "Nothing selected"
-                } else {
-                    "Multiple selected"
-                })
-            });
-
+        if editor.selection.is_empty() {
+            ui.centered_and_justified(|ui| ui.weak("Nothing selected"));
             return;
-        };
+        }
+
+        let ids = editor.selection.clone();
 
         egui::ScrollArea::vertical()
             .auto_shrink(false)
@@ -93,7 +178,7 @@ impl Properties {
                     .allow_drag_and_drop(false)
                     .allow_multi_selection(false)
                     .show_state(ui, &mut self.tree, |builder| {
-                        Self::build_property_nodes(builder, editor, id)
+                        Self::add_categories(builder, editor, &ids, &self.search);
                     })
             });
     }

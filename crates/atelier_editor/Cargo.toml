@@ -15,4 +15,6 @@ egui.workspace = true
 egui_extras.workspace = true
 egui_ltreeview.workspace = true
 egui_tiles.workspace = true
+glam.workspace = true
+rbx_dom_weak.workspace = true
 ree.workspace = true

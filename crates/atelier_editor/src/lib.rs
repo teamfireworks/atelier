@@ -4,6 +4,7 @@ use atelier_place::Place;
 pub mod chrome;
 pub mod commands;
 pub mod history;
+pub mod math;
 pub mod panels;
 pub mod view;
 

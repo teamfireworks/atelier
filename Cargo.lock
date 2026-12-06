@@ -223,6 +223,8 @@ dependencies = [
  "egui_extras",
  "egui_ltreeview",
  "egui_tiles",
+ "glam",
+ "rbx_dom_weak",
  "roblox-engine-emulator",
 ]
 
