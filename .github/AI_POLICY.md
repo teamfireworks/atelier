@@ -1,8 +1,13 @@
-## AI Policy
+# AI Policy
 
-We recognize the usefulness and technological progress of AI models for
-software development. However, it is much needed to set boundaries
-for how those tools may and may not be used within Atelier.
+TL;DR:
+
+- AI may only help you learn the code and write patches.
+- You must understand every line yourself, without asking an LLM.
+- You must disclose all AI use in your PR, in detail.
+- No AI agents, and no AI-written PRs, issues or comments.
+- No AI art, icons, fonts, sounds or UI design.
+- Breaking this may get you permanently banned from future contributions.
 
 ## Acceptable Use
 
@@ -79,8 +84,8 @@ For minor offenses, ie. submitting code you do not fully understand, we may let
 you off with a warning.
 
 For major offenses, ie. a fully autonomous AI agent, AI-generated PR
-descriptions, AI-generated tickets, we will be issuing permanent bans without
-questions.
+descriptions, AI-generated issues, we will be issuing permanent bans to Atelier
+without questions.
 
 ## Acknowledgements
 
