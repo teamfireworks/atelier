@@ -1,4 +1,6 @@
-use crate::{explorer::Explorer, output::Output, picker::Picker, properties::Properties};
+use crate::{
+    explorer::Explorer, inserter::Inserter, output::Output, picker::Picker, properties::Properties,
+};
 use atelier_place::session::Session;
 use atelier_ui::theme::Theme;
 use atelier_viewport::{Viewport, graphics::Graphics};
@@ -32,6 +34,7 @@ pub struct Panels {
 pub struct Behavior<'a> {
     pub session: &'a mut Session,
     pub picker: &'a mut Picker,
+    pub inserter: &'a mut Inserter,
     pub graphics: &'a Graphics,
     pub panels: &'a mut Panels,
     pub theme: Theme,
@@ -45,7 +48,11 @@ impl egui_tiles::Behavior<Pane> for Behavior<'_> {
         pane: &mut Pane,
     ) -> egui_tiles::UiResponse {
         match pane {
-            Pane::Explorer => self.panels.explorer.show(ui, self.session, self.picker),
+            Pane::Explorer => {
+                self.panels
+                    .explorer
+                    .show(ui, self.session, self.picker, self.inserter);
+            }
             Pane::Output => {}
             Pane::Properties => self.panels.properties.show(ui, self.session, self.picker),
             Pane::Viewport => {

@@ -10,6 +10,7 @@ use crate::{
         search::Search,
         tree::ExplorerTree,
     },
+    inserter::Inserter,
     picker::Picker,
 };
 use atelier_place::{Place, command::Command, session::Session};
@@ -29,12 +30,22 @@ pub struct Explorer {
 }
 
 impl Explorer {
+    const DELETE_ALL: egui::KeyboardShortcut =
+        egui::KeyboardShortcut::new(egui::Modifiers::NONE, egui::Key::Backspace);
+
     const DESELECT_ALL: egui::KeyboardShortcut =
         egui::KeyboardShortcut::new(egui::Modifiers::NONE, egui::Key::Escape);
+
     const SELECT_ALL: egui::KeyboardShortcut =
         egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::A);
 
-    pub fn show(&mut self, ui: &mut egui::Ui, session: &mut Session, picker: &mut Picker) {
+    pub fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        session: &mut Session,
+        picker: &mut Picker,
+        inserter: &mut Inserter,
+    ) {
         ui.spacing_mut().item_spacing.y = 0.0;
         ui.spacing_mut().interact_size.y = Theme::of(ui).row_height;
 
@@ -69,6 +80,7 @@ impl Explorer {
         }
 
         let hover = Cell::new(None);
+        let add = Cell::new(None);
         let place = session.place();
         let picking = picker.is_active();
         let icons = &mut self.icons;
@@ -80,6 +92,8 @@ impl Explorer {
                 let mut tree = ExplorerTree {
                     place,
                     picker: &*picker,
+                    inserter: &*inserter,
+                    add: &add,
                     icons,
                     search: filter,
                     rows: Rows {
@@ -96,6 +110,16 @@ impl Explorer {
                 shown
             })
             .inner;
+
+        if let Some((id, anchor)) = add.take() {
+            let targets = if session.selection().contains(&id) {
+                session.selection().to_vec()
+            } else {
+                vec![id]
+            };
+            inserter.open(targets, anchor);
+            ui.ctx().request_repaint();
+        }
 
         self.handle_actions(ui, session, picker, actions, &response, hover.get());
     }
@@ -149,7 +173,9 @@ impl Explorer {
             return;
         }
 
-        if ui.input_mut(|input| input.consume_shortcut(&Self::DESELECT_ALL)) {
+        if ui.input_mut(|input| input.consume_shortcut(&Self::DELETE_ALL)) {
+            session.push(Command::Destroy(session.selection().into()));
+        } else if ui.input_mut(|input| input.consume_shortcut(&Self::DESELECT_ALL)) {
             session.push(Command::SetSelection(Vec::new()));
         } else if let Some(filter) = &self.filter
             && ui.input_mut(|input| input.consume_shortcut(&Self::SELECT_ALL))

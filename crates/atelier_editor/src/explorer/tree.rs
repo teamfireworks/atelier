@@ -1,13 +1,18 @@
 use crate::{
     class_icons::{ClassIcon, ClassIcons},
     explorer::{hover::Rows, search::Search},
+    inserter::Inserter,
     picker::Picker,
 };
 use atelier_place::Place;
+use atelier_ui::{button::Button, icons};
+use std::cell::Cell;
 
 pub struct ExplorerTree<'a> {
     pub place: &'a Place,
     pub picker: &'a Picker,
+    pub inserter: &'a Inserter,
+    pub add: &'a Cell<Option<(ree::InstanceId, egui::Pos2)>>,
     pub icons: &'a mut ClassIcons,
     pub search: Option<&'a Search>,
     pub rows: Rows<'a>,
@@ -44,12 +49,30 @@ impl ExplorerTree<'_> {
         };
 
         let pickable = self.picker.accepts(self.place, id);
+        let picking = self.picker.is_active();
+        let open = self.inserter.is_targeting(id);
+        let add = self.add;
 
         let mut node = egui_ltreeview::NodeBuilder::dir(id)
             .default_open(self.search.is_some())
             .label_ui(move |ui| {
-                rows.track(ui, pickable);
-                ui.add(egui::Label::new(label.clone()).truncate());
+                let hovered = rows.track(ui, pickable);
+                let dragging = ui.input(|input| input.pointer.is_decidedly_dragging());
+
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.add(egui::Label::new(label.clone()).truncate());
+
+                    if open || (hovered && !picking && !dragging) {
+                        let response = ui.add(
+                            Button::default()
+                                .leading_icon(icons::PLUS, icons::Style::Regular)
+                                .selected(open),
+                        );
+                        if response.clicked() {
+                            add.set(Some((id, response.rect.left_bottom())));
+                        }
+                    }
+                });
             });
 
         if let Some(icon) = self

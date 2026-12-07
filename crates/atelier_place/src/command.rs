@@ -3,7 +3,7 @@ use crate::session::Session;
 #[derive(Clone, Debug)]
 pub enum Command {
     Insert {
-        parent: ree::InstanceId,
+        parents: Vec<ree::InstanceId>,
         class: ree::ClassId,
     },
 
@@ -39,19 +39,21 @@ impl Command {
 
     pub fn apply(self, session: &mut Session) -> anyhow::Result<Self> {
         match self {
-            Self::Insert { parent, class } => {
-                let previous = std::mem::take(&mut session.selection);
-                let child = match session.place.insert(parent, class) {
-                    Ok(child) => child,
-                    Err(error) => {
-                        session.selection = previous;
-                        return Err(error);
+            Self::Insert { parents, class } => {
+                let mut children = Vec::with_capacity(parents.len());
+                for parent in parents {
+                    match session.place.insert(parent, class) {
+                        Ok(child) => children.push(child),
+                        Err(error) => {
+                            Self::rollback(session, Self::Destroy(children));
+                            return Err(error);
+                        }
                     }
-                };
-                session.selection = vec![child];
+                }
 
+                let previous = std::mem::replace(&mut session.selection, children.clone());
                 Ok(Self::Batch(vec![
-                    Self::Destroy(vec![child]),
+                    Self::Destroy(children),
                     Self::SetSelection(previous),
                 ]))
             }

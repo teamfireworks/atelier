@@ -1,5 +1,6 @@
 mod class_icons;
 pub mod explorer;
+pub mod inserter;
 pub mod layout;
 pub mod output;
 pub mod picker;
@@ -7,6 +8,7 @@ pub mod properties;
 pub mod status_bar;
 
 use crate::{
+    inserter::Inserter,
     layout::{Behavior, Layout, Panels},
     picker::Picker,
     status_bar::StatusBar,
@@ -19,6 +21,7 @@ pub struct Editor {
     session: Session,
     graphics: Graphics,
     picker: Picker,
+    inserter: Inserter,
     panels: Panels,
     layout: Layout,
 }
@@ -32,6 +35,7 @@ impl Editor {
             session,
             graphics,
             picker: Picker::default(),
+            inserter: Inserter::default(),
             panels: Panels::default(),
             layout: Layout::default(),
         }
@@ -50,6 +54,8 @@ impl Editor {
             self.picker.cancel();
         }
 
+        self.inserter.show(ctx, &mut self.session);
+
         let theme = Theme::of_ctx(ctx);
         egui::CentralPanel::default()
             .frame(
@@ -64,6 +70,7 @@ impl Editor {
                     &mut Behavior {
                         session: &mut self.session,
                         picker: &mut self.picker,
+                        inserter: &mut self.inserter,
                         graphics: &self.graphics,
                         panels: &mut self.panels,
                         theme,

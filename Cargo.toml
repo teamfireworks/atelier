@@ -68,6 +68,9 @@ rur = { git = "https://github.com/Anime-Vanguards/roblox-ui-renderer", package =
 luau0-src = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", tag = "v0.20.0" }
 mlua-sys = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", tag = "v0.20.0" }
 
+[profile.dev]
+opt-level = 1
+
 [profile.release]
 opt-level = 2
 

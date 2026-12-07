@@ -17,15 +17,18 @@ pub struct Rows<'a> {
 impl Rows<'_> {
     const HOOK_INSET: f32 = 2.0;
 
-    pub fn track(self, ui: &egui::Ui, pickable: bool) {
+    pub fn track(self, ui: &egui::Ui, pickable: bool) -> bool {
         let row = egui::Rect::from_x_y_ranges(self.x, ui.max_rect().y_range());
-        if ui
+        let hovered = ui
             .ctx()
             .pointer_hover_pos()
-            .is_some_and(|pointer| row.contains(pointer))
-        {
+            .is_some_and(|pointer| row.contains(pointer));
+
+        if hovered {
             self.hover.set(Some(Hover { row, pickable }));
         }
+
+        hovered
     }
 
     pub fn paint_hook(self, ui: &egui::Ui) {

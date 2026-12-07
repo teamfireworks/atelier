@@ -14,14 +14,16 @@ impl CachedScene {
     const PREWARM: f32 = 10.0;
 
     pub fn build(place: &Place) -> Self {
-        let document = Self::document(place);
+        Self::from_dom(place.to_weak_dom())
+    }
+
+    pub fn from_dom(dom: rbx_dom_weak::WeakDom) -> Self {
+        let document = Self::document(dom);
         let scene = Arc::new(extract(&document));
         Self { scene, document }
     }
 
-    fn document(place: &Place) -> Document {
-        let dom = place.to_weak_dom();
-
+    fn document(dom: rbx_dom_weak::WeakDom) -> Document {
         let workspace = Self::service(&dom, "Workspace");
         let lighting = Self::service(&dom, "Lighting");
         let material_service = Self::service(&dom, "MaterialService");
@@ -114,8 +116,15 @@ impl SceneCache {
         };
 
         if rebuild {
+            let started = Instant::now();
+            let dom = place.to_weak_dom();
+            let copied = started.elapsed();
+            let scene = CachedScene::from_dom(dom);
+
+            log::info!("copy {copied:?}, extract {:?}", started.elapsed() - copied);
+
             self.cached = Some(Cached {
-                scene: CachedScene::build(place),
+                scene,
                 version,
                 built: Instant::now(),
             });
