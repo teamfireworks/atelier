@@ -21,6 +21,33 @@ impl Tone {
             Self::Danger => Some(palette.danger),
         }
     }
+
+    fn tint(self, visuals: &mut egui::Visuals, palette: &Palette, ghost: bool) {
+        let Some(color) = self.color(palette) else {
+            return;
+        };
+
+        let w = &mut visuals.widgets;
+
+        if ghost {
+            for state in [&mut w.inactive, &mut w.hovered, &mut w.active, &mut w.open] {
+                state.fg_stroke.color = color;
+            }
+            return;
+        }
+
+        let on = palette.on(color);
+        for (state, fill) in [
+            (&mut w.inactive, color),
+            (&mut w.hovered, palette.tone_hovered(color)),
+            (&mut w.active, palette.tone_active(color)),
+            (&mut w.open, palette.tone_active(color)),
+        ] {
+            state.bg_fill = fill;
+            state.weak_bg_fill = fill;
+            state.fg_stroke.color = on;
+        }
+    }
 }
 
 #[derive(Default)]
@@ -41,12 +68,12 @@ impl Button {
     }
 
     pub fn leading_icon(mut self, icon: &str, style: icons::Style) -> Self {
-        self.leading = Some(icons::styled(icon, style));
+        self.leading = Some(style.text(icon));
         self
     }
 
     pub fn trailing_icon(mut self, icon: &str, style: icons::Style) -> Self {
-        self.trailing = Some(icons::styled(icon, style));
+        self.trailing = Some(style.text(icon));
         self
     }
 
@@ -86,6 +113,17 @@ impl Button {
         self.text.is_none() && self.leading.is_some() != self.trailing.is_some()
     }
 
+    fn min_size_for(&self, theme: &Theme) -> egui::Vec2 {
+        let height = theme.control_height;
+        if let Some(min_size) = self.min_size {
+            min_size
+        } else if self.is_square() {
+            egui::Vec2::splat(height)
+        } else {
+            egui::vec2(0.0, height)
+        }
+    }
+
     fn atoms(self) -> egui::Atoms<'static> {
         let mut atoms = egui::Atoms::default();
         if let Some(leading) = self.leading {
@@ -104,55 +142,27 @@ impl Button {
 impl egui::Widget for Button {
     fn ui(self, ui: &mut egui::Ui) -> egui::Response {
         let theme = Theme::of(ui);
-        let height = theme.control_height;
+        let min_size = self.min_size_for(&theme);
+        let Self {
+            tone,
+            ghost,
+            selected,
+            ..
+        } = self;
 
-        let min_size = if let Some(min_size) = self.min_size {
-            min_size
-        } else if self.is_square() {
-            egui::Vec2::splat(height)
-        } else {
-            egui::vec2(0.0, height)
-        };
-
-        let color = self.tone.color(&theme.colors);
-        let ghost = self.ghost;
-        let selected = self.selected;
         let button = egui::Button::new(self.atoms())
             .min_size(min_size)
             .selected(selected)
             .frame_when_inactive(!ghost);
 
-        let Some(color) = color else {
+        if tone == Tone::Neutral {
             return ui.add(button);
-        };
+        }
 
         ui.scope(|ui| {
-            tint(ui.visuals_mut(), &theme.colors, color, ghost);
+            tone.tint(ui.visuals_mut(), &theme.colors, ghost);
             ui.add(button)
         })
         .inner
-    }
-}
-
-fn tint(visuals: &mut egui::Visuals, palette: &Palette, color: egui::Color32, ghost: bool) {
-    let w = &mut visuals.widgets;
-
-    if ghost {
-        for state in [&mut w.inactive, &mut w.hovered, &mut w.active, &mut w.open] {
-            state.fg_stroke.color = color;
-        }
-        return;
-    }
-
-    let on = palette.on(color);
-    for (state, fill) in [
-        (&mut w.inactive, color),
-        (&mut w.hovered, palette.tone_hovered(color)),
-        (&mut w.active, palette.tone_active(color)),
-        (&mut w.open, palette.tone_active(color)),
-    ] {
-        state.bg_fill = fill;
-        state.weak_bg_fill = fill;
-        state.fg_stroke.color = on;
     }
 }

@@ -17,7 +17,7 @@ impl Toolbar {
             ui.spacing_mut().item_spacing.y = 0.0;
 
             let inner = egui::Frame::new()
-                .inner_margin(egui::Margin::same(theme.spacing as i8))
+                .inner_margin(theme.margin())
                 .show(ui, |ui| ui.horizontal(add_contents).inner)
                 .inner;
 

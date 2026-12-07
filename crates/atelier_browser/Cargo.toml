@@ -16,3 +16,6 @@ rfd.workspace = true
 serde.workspace = true
 timeago.workspace = true
 walkdir.workspace = true
+
+[lints]
+workspace = true

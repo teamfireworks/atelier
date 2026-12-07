@@ -1,8 +1,5 @@
 pub use egui_phosphor::regular::*;
 
-const FILL_FAMILY: &str = "phosphor-fill";
-const REGULAR_FAMILY: &str = "phosphor-regular";
-
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum Style {
     #[default]
@@ -11,37 +8,35 @@ pub enum Style {
 }
 
 impl Style {
-    fn family(self) -> egui::FontFamily {
-        let name = match self {
-            Self::Regular => REGULAR_FAMILY,
-            Self::Fill => FILL_FAMILY,
-        };
-        egui::FontFamily::Name(name.into())
+    pub const ALL: [Self; 2] = [Self::Regular, Self::Fill];
+
+    fn font_name(self) -> &'static str {
+        match self {
+            Self::Regular => "phosphor-regular",
+            Self::Fill => "phosphor-fill",
+        }
     }
-}
 
-pub fn styled(icon: &str, style: Style) -> egui::RichText {
-    egui::RichText::new(icon).family(style.family())
-}
+    fn variant(self) -> egui_phosphor::Variant {
+        match self {
+            Self::Regular => egui_phosphor::Variant::Regular,
+            Self::Fill => egui_phosphor::Variant::Fill,
+        }
+    }
 
-pub fn fill(icon: &str) -> egui::RichText {
-    styled(icon, Style::Fill)
-}
+    fn family(self) -> egui::FontFamily {
+        egui::FontFamily::Name(self.font_name().into())
+    }
 
-pub fn regular(icon: &str) -> egui::RichText {
-    styled(icon, Style::Regular)
-}
+    pub fn text(self, icon: &str) -> egui::RichText {
+        egui::RichText::new(icon).family(self.family())
+    }
 
-pub fn add_fonts(fonts: &mut egui::FontDefinitions) {
-    for (name, variant) in [
-        (FILL_FAMILY, egui_phosphor::Variant::Fill),
-        (REGULAR_FAMILY, egui_phosphor::Variant::Regular),
-    ] {
+    pub fn register(self, fonts: &mut egui::FontDefinitions) {
+        let name = self.font_name();
         fonts
             .font_data
-            .insert(name.to_owned(), variant.font_data().into());
-        fonts
-            .families
-            .insert(egui::FontFamily::Name(name.into()), vec![name.to_owned()]);
+            .insert(name.to_owned(), self.variant().font_data().into());
+        fonts.families.insert(self.family(), vec![name.to_owned()]);
     }
 }

@@ -1,16 +1,17 @@
 use atelier::App;
 use eframe::egui_wgpu;
-use log::error;
 use std::sync::Arc;
 
 fn main() -> anyhow::Result<()> {
+    env_logger::init();
+
     let gpu = Arc::new(ror::render::gpu::Gpu::new().expect("no usable GPU"));
     gpu.device.set_device_lost_callback(|reason, message| {
-        error!("lost gpu device: {reason:?}: {message}");
+        log::error!("lost gpu device: {reason:?}: {message}");
     });
 
     let options = eframe::NativeOptions {
-        viewport: eframe::egui::ViewportBuilder::default()
+        viewport: egui::ViewportBuilder::default()
             .with_title(App::NAME)
             .with_app_id(App::ID),
 
@@ -31,7 +32,7 @@ fn main() -> anyhow::Result<()> {
     eframe::run_native(
         App::NAME,
         options,
-        Box::new(move |cc| Ok(Box::new(App::new(&cc, gpu)))),
+        Box::new(move |cc| Ok(Box::new(App::new(cc, gpu)?))),
     )
     .map_err(anyhow::Error::new)
 }

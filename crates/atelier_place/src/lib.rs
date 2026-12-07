@@ -1,19 +1,21 @@
-pub mod datatypes;
+pub mod command;
+pub mod compound;
+pub mod data_type;
+mod export;
+pub mod history;
+pub mod number;
+pub mod session;
+pub mod value;
+pub mod version;
 
-use crate::datatypes::DataType;
-use std::cell::{Ref, RefMut};
-use std::collections::HashMap;
-use std::path::Path;
-
-#[derive(Default, Clone, Copy, PartialEq, Eq)]
-pub struct DomVersion {
-    pub structure: u64,
-    pub write: u64,
-    pub name: u32,
-}
+use crate::{data_type::DataType, version::DomVersion};
+use std::{
+    cell::{Ref, RefMut},
+    path::Path,
+};
 
 pub struct Place {
-    pub emulator: ree::Emulator,
+    emulator: ree::Emulator,
 }
 
 impl Place {
@@ -63,12 +65,7 @@ impl Place {
     }
 
     pub fn dom_version(&self) -> DomVersion {
-        let dom = self.dom();
-        DomVersion {
-            structure: dom.structure_version,
-            write: dom.write_version,
-            name: dom.name_version,
-        }
+        DomVersion::of(&self.dom())
     }
 
     pub fn name(&self, id: ree::InstanceId) -> String {
@@ -90,8 +87,18 @@ impl Place {
         self.dom().full_name(self.reflection(), id)
     }
 
+    pub fn parent(&self, id: ree::InstanceId) -> Option<ree::InstanceId> {
+        self.dom().parent_of(id)
+    }
+
     pub fn children(&self, id: ree::InstanceId) -> Vec<ree::InstanceId> {
         self.dom().children_of(id).to_vec()
+    }
+
+    pub fn sorted_children(&self, id: ree::InstanceId) -> Vec<ree::InstanceId> {
+        let mut children = self.children(id);
+        children.sort_by_cached_key(|&child| (self.class_name(child), self.name(child)));
+        children
     }
 
     pub fn has_children(&self, id: ree::InstanceId) -> bool {
@@ -119,7 +126,7 @@ impl Place {
     }
 
     pub fn get(&self, id: ree::InstanceId, name: ree::NameId) -> Option<ree::Value> {
-        let engine = &self.emulator.engine;
+        let engine = self.engine();
         let lua: &ree::mlua::Lua = &self.emulator.lua;
         let getter = engine
             .behaviors
@@ -128,7 +135,7 @@ impl Place {
             .cloned();
 
         match getter {
-            Some(getter) => getter(lua, engine, id)
+            Some(getter) => getter(lua, &self.emulator.engine, id)
                 .ok()
                 .map(|value| ree::lua::convert::from_lua(&value)),
             None => self.dom().raw_get(id, name).cloned(),
@@ -141,7 +148,7 @@ impl Place {
         name: ree::NameId,
         value: ree::Value,
     ) -> anyhow::Result<()> {
-        let engine = &self.emulator.engine;
+        let engine = self.engine();
         let lua: &ree::mlua::Lua = &self.emulator.lua;
         let setter = engine
             .behaviors
@@ -153,7 +160,8 @@ impl Place {
             Some(setter) => {
                 let value = ree::lua::convert::to_lua(lua, engine, &value)
                     .map_err(|error| anyhow::anyhow!("{error}"))?;
-                setter(lua, engine, id, value).map_err(|flow| anyhow::anyhow!("{flow:?}"))?;
+                setter(lua, &self.emulator.engine, id, value)
+                    .map_err(|flow| anyhow::anyhow!("{flow:?}"))?;
             }
             None => {
                 ree::instance::raw_set(
@@ -191,22 +199,16 @@ impl Place {
         self.set(id, name_id, ree::Value::String(name.into()))
     }
 
-    pub fn delete(&self, ids: &[ree::InstanceId]) -> anyhow::Result<()> {
+    pub fn set_parent(
+        &self,
+        ids: &[ree::InstanceId],
+        parent: Option<ree::InstanceId>,
+    ) -> anyhow::Result<()> {
         let mut state = self.state_mut();
         let hooks = self.hooks();
         for &id in ids {
-            ree::instance::set_parent(&mut state, self.reflection(), &hooks, id, None)
-                .map_err(|error| anyhow::anyhow!("couldn't delete: {error:?}"))?;
-        }
-        Ok(())
-    }
-
-    pub fn reparent(&self, ids: &[ree::InstanceId], parent: ree::InstanceId) -> anyhow::Result<()> {
-        let mut state = self.state_mut();
-        let hooks = self.hooks();
-        for &id in ids {
-            ree::instance::set_parent(&mut state, self.reflection(), &hooks, id, Some(parent))
-                .map_err(|error| anyhow::anyhow!("couldn't move: {error:?}"))?;
+            ree::instance::set_parent(&mut state, self.reflection(), &hooks, id, parent)
+                .map_err(|error| anyhow::anyhow!("couldn't set parent of {id:?}: {error:?}"))?;
         }
         Ok(())
     }
@@ -239,98 +241,14 @@ impl Place {
     }
 
     pub fn is_in_game(&self, id: ree::InstanceId) -> bool {
-        let dom = self.dom();
         let game = self.world().game;
         let mut current = Some(id);
         while let Some(ancestor) = current {
             if ancestor == game {
                 return true;
             }
-            current = dom.parent_of(ancestor);
+            current = self.parent(ancestor);
         }
         false
-    }
-
-    pub fn to_weak_dom(&self) -> rbx_dom_weak::WeakDom {
-        let mut weak = rbx_dom_weak::WeakDom::new(rbx_dom_weak::InstanceBuilder::new("DataModel"));
-        let copies = self.copy_tree(&mut weak, self.world().game);
-
-        for (&id, &copy) in &copies {
-            if let Some(target) = weak.get_by_ref_mut(copy) {
-                self.copy_properties(&copies, id, target);
-            }
-        }
-
-        weak
-    }
-
-    fn copy_tree(
-        &self,
-        weak: &mut rbx_dom_weak::WeakDom,
-        root: ree::InstanceId,
-    ) -> HashMap<ree::InstanceId, rbx_dom_weak::types::Ref> {
-        let dom = self.dom();
-        let reflection = self.reflection();
-        let mut copies = HashMap::new();
-        let mut stack: Vec<_> = dom
-            .children_of(root)
-            .iter()
-            .rev()
-            .map(|&id| (id, weak.root_ref()))
-            .collect();
-
-        while let Some((id, parent)) = stack.pop() {
-            let Some(node) = dom.get(id) else {
-                continue;
-            };
-
-            let copy = weak.insert(
-                parent,
-                rbx_dom_weak::InstanceBuilder::new(&*reflection.class(node.class).name)
-                    .with_name(node.name.to_str_lossy()),
-            );
-
-            copies.insert(id, copy);
-            stack.extend(node.children.iter().rev().map(|&child| (child, copy)));
-        }
-
-        copies
-    }
-
-    fn copy_properties(
-        &self,
-        copies: &HashMap<ree::InstanceId, rbx_dom_weak::types::Ref>,
-        id: ree::InstanceId,
-        target: &mut rbx_dom_weak::Instance,
-    ) {
-        let dom = self.dom();
-        let reflection = self.reflection();
-        let class = &reflection.class(dom.class_of(id)).name;
-        let resolve = |other: ree::InstanceId| copies.get(&other).copied();
-
-        for (property, data_type) in ree::record::encode::serialized_properties(class) {
-            if property == "Name" {
-                continue;
-            }
-            let Some(value) = reflection
-                .name_id(&property)
-                .and_then(|name| dom.raw_get(id, name))
-            else {
-                continue;
-            };
-            if let Some(variant) =
-                ree::record::encode::to_variant(self.engine(), value, data_type, &resolve)
-            {
-                target.properties.insert(property.as_ref().into(), variant);
-            }
-        }
-
-        let Some(unmodeled) = &dom.at(id).cold().unmodeled else {
-            return;
-        };
-
-        for (name, variant) in unmodeled.iter() {
-            target.properties.insert(name.into(), variant);
-        }
     }
 }

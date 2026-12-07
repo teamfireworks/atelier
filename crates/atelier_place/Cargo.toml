@@ -9,6 +9,10 @@ authors.workspace = true
 [dependencies]
 anyhow.workspace = true
 glam.workspace = true
+log.workspace = true
 ree.workspace = true
 rbx_binary.workspace = true
 rbx_dom_weak.workspace = true
+
+[lints]
+workspace = true

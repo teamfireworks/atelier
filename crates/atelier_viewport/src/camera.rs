@@ -1,16 +1,56 @@
-use atelier_place::{Place, datatypes::cframe};
+use atelier_place::{Place, compound::cframe::CFrameExt as _, number::Narrow};
 use glam::{Vec3, vec3};
 use rbx_dom_weak::types::CFrame;
-
-const LOOK_SPEED: f32 = 0.01;
-const MOVE_SPEED: f32 = 80.0;
-const SLOW_MOVE_SPEED: f32 = 20.0;
-const PITCH_LIMIT: f32 = 1.55;
-const DEFAULT_FOV: f32 = 70.0;
+use ror::render::{ViewRequest, camera::CameraSpec};
 
 pub struct CameraView {
     pub cframe: CFrame,
     pub fov: f32,
+}
+
+impl CameraView {
+    const MSAA: u32 = 4;
+
+    pub fn request(&self, ui: &egui::Ui, rect: egui::Rect) -> ViewRequest {
+        let scale = ui.ctx().pixels_per_point();
+        let position = self.cframe.position;
+        let rotation = self.cframe.orientation;
+
+        ViewRequest {
+            width: Self::pixels(rect.width() * scale),
+            height: Self::pixels(rect.height() * scale),
+            camera: CameraSpec::CFrame {
+                components: [
+                    position.x,
+                    position.y,
+                    position.z,
+                    rotation.x.x,
+                    rotation.x.y,
+                    rotation.x.z,
+                    rotation.y.x,
+                    rotation.y.y,
+                    rotation.y.z,
+                    rotation.z.x,
+                    rotation.z.y,
+                    rotation.z.z,
+                ],
+                fov: self.fov,
+                near: None,
+            },
+            msaa: Self::MSAA,
+            supersample: 1,
+            texture: true,
+            ..Default::default()
+        }
+    }
+
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "clamped to at least one pixel, viewport sizes fit in u32"
+    )]
+    fn pixels(points: f32) -> u32 {
+        points.round().max(1.0) as u32
+    }
 }
 
 pub struct Freecam {
@@ -21,6 +61,13 @@ pub struct Freecam {
 }
 
 impl Freecam {
+    const LOOK_SPEED: f32 = 0.01;
+    const MOVE_SPEED: f32 = 80.0;
+    const SLOW_MOVE_SPEED: f32 = 20.0;
+    const PITCH_LIMIT: f32 = 1.55;
+    const DEFAULT_FOV: f32 = 70.0;
+    const DEFAULT_POSITION: Vec3 = vec3(0.0, 10.0, 20.0);
+
     pub fn new(place: &Place) -> Self {
         let camera = place.world().camera;
         let reflection = place.reflection();
@@ -28,7 +75,7 @@ impl Freecam {
         let fov = reflection
             .name_id("FieldOfView")
             .and_then(|name| place.get_as::<f64>(camera, name))
-            .map_or(DEFAULT_FOV, |fov| fov as f32);
+            .map_or(Self::DEFAULT_FOV, Narrow::to_f32);
 
         let start = reflection
             .name_id("CFrame")
@@ -37,7 +84,7 @@ impl Freecam {
         match start {
             Some(start) => Self::from_cframe(start, fov),
             None => Self {
-                position: vec3(0.0, 10.0, 20.0),
+                position: Self::DEFAULT_POSITION,
                 yaw: 0.0,
                 pitch: 0.0,
                 fov,
@@ -46,7 +93,7 @@ impl Freecam {
     }
 
     pub fn from_cframe(start: CFrame, fov: f32) -> Self {
-        let affine = cframe::to_affine(&start);
+        let affine = start.to_affine();
         let position = Vec3::from(affine.translation);
         let look = -Vec3::from(affine.matrix3.z_axis);
 
@@ -63,8 +110,9 @@ impl Freecam {
 
         if response.dragged_by(egui::PointerButton::Secondary) {
             let delta = response.drag_delta();
-            self.yaw -= delta.x * LOOK_SPEED;
-            self.pitch = (self.pitch - delta.y * LOOK_SPEED).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+            self.yaw -= delta.x * Self::LOOK_SPEED;
+            self.pitch = (self.pitch - delta.y * Self::LOOK_SPEED)
+                .clamp(-Self::PITCH_LIMIT, Self::PITCH_LIMIT);
             moved = true;
         }
 
@@ -75,9 +123,9 @@ impl Freecam {
             let (look, right) = self.axes();
             ui.input(|input| {
                 let speed = if input.modifiers.shift {
-                    SLOW_MOVE_SPEED
+                    Self::SLOW_MOVE_SPEED
                 } else {
-                    MOVE_SPEED
+                    Self::MOVE_SPEED
                 } * input.stable_dt;
 
                 let bindings = [
@@ -127,7 +175,7 @@ impl Freecam {
             vec3(sy * sp, cp, cy * sp),
             vec3(sy * cp, -sp, cy * cp),
         );
-        cframe::from_affine(&glam::Affine3A::from_mat3_translation(
+        CFrame::from_affine(&glam::Affine3A::from_mat3_translation(
             rotation,
             self.position,
         ))

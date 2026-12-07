@@ -9,6 +9,9 @@ pub struct ClassIcons {
 }
 
 impl ClassIcons {
+    const SIZES: [&str; 2] = ["32x", "16x"];
+    const SCALES: [&str; 4] = ["300", "200", "150", "100"];
+
     pub fn get(
         &mut self,
         reflection: &ree::Reflection,
@@ -21,9 +24,26 @@ impl ClassIcons {
                     .class_chain(class)
                     .into_iter()
                     .rev()
-                    .find_map(|class| load(&reflection.class(class).name))
+                    .find_map(|class| Self::load(&reflection.class(class).name))
             })
             .clone()
+    }
+
+    fn load(name: &str) -> Option<egui::ImageSource<'static>> {
+        Self::SIZES
+            .into_iter()
+            .flat_map(|size| {
+                Self::SCALES
+                    .into_iter()
+                    .map(move |scale| format!("instance/{size}/{scale}/{name}.png"))
+            })
+            .find_map(|path| {
+                let file = ROBLOX_CUSTOM.get_file(&path)?;
+                Some(egui::ImageSource::Bytes {
+                    uri: format!("bytes://RobloxCustom/{path}").into(),
+                    bytes: file.contents().into(),
+                })
+            })
     }
 }
 
@@ -34,21 +54,4 @@ impl egui::Widget for ClassIcon {
         let size = egui::Vec2::splat(ui.text_style_height(&egui::TextStyle::Body));
         ui.add(egui::Image::new(self.0).fit_to_exact_size(size))
     }
-}
-
-fn load(name: &str) -> Option<egui::ImageSource<'static>> {
-    ["32x", "16x"]
-        .into_iter()
-        .flat_map(|size| {
-            ["300", "200", "150", "100"]
-                .into_iter()
-                .map(move |scale| format!("instance/{size}/{scale}/{name}.png"))
-        })
-        .find_map(|path| {
-            let file = ROBLOX_CUSTOM.get_file(&path)?;
-            Some(egui::ImageSource::Bytes {
-                uri: format!("bytes://RobloxCustom/{path}").into(),
-                bytes: file.contents().into(),
-            })
-        })
 }

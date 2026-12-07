@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::Context as _;
 use eframe::wgpu;
 use ror::{
     render::{Renderer, ViewRequest},
@@ -38,9 +38,47 @@ struct Job {
     view: ViewRequest,
 }
 
+impl Job {
+    fn render(&self, renderer: &Arc<Renderer>) -> anyhow::Result<RenderedFrame> {
+        let (images, _) = renderer.render(&self.scene, std::slice::from_ref(&self.view))?;
+        let texture = images
+            .into_iter()
+            .next()
+            .and_then(|image| image.texture)
+            .context("render returned no texture")?;
+
+        Ok(RenderedFrame {
+            texture: Some(texture),
+            renderer: renderer.clone(),
+        })
+    }
+}
+
+struct Worker {
+    renderer: Arc<Renderer>,
+    jobs: Receiver<Job>,
+    frames: Sender<anyhow::Result<RenderedFrame>>,
+    egui: egui::Context,
+}
+
+impl Worker {
+    fn run(self) {
+        while let Ok(mut job) = self.jobs.recv() {
+            while let Ok(newer) = self.jobs.try_recv() {
+                job = newer;
+            }
+
+            if self.frames.send(job.render(&self.renderer)).is_err() {
+                break;
+            }
+            self.egui.request_repaint();
+        }
+    }
+}
+
 pub struct RenderThread {
     jobs: Sender<Job>,
-    frames: Receiver<Result<RenderedFrame>>,
+    frames: Receiver<anyhow::Result<RenderedFrame>>,
 }
 
 impl RenderThread {
@@ -48,51 +86,28 @@ impl RenderThread {
         let (jobs, job_receiver) = mpsc::channel();
         let (frame_sender, frames) = mpsc::channel();
 
+        let worker = Worker {
+            renderer,
+            jobs: job_receiver,
+            frames: frame_sender,
+            egui,
+        };
+
         thread::Builder::new()
             .name("viewport_render".into())
-            .spawn(move || run(&renderer, &job_receiver, &frame_sender, &egui))
+            .spawn(move || worker.run())
             .expect("failed to spawn viewport render thread");
 
         Self { jobs, frames }
     }
 
     pub fn submit(&self, scene: Arc<Scene>, view: ViewRequest) {
-        let _ = self.jobs.send(Job { scene, view });
+        if self.jobs.send(Job { scene, view }).is_err() {
+            log::error!("viewport render thread has stopped");
+        }
     }
 
-    pub fn latest(&self) -> Option<Result<RenderedFrame>> {
+    pub fn latest(&self) -> Option<anyhow::Result<RenderedFrame>> {
         self.frames.try_iter().last()
     }
-}
-
-fn run(
-    renderer: &Arc<Renderer>,
-    jobs: &Receiver<Job>,
-    frames: &Sender<Result<RenderedFrame>>,
-    egui: &egui::Context,
-) {
-    while let Ok(mut job) = jobs.recv() {
-        while let Ok(newer) = jobs.try_recv() {
-            job = newer;
-        }
-
-        if frames.send(render(renderer, &job)).is_err() {
-            break;
-        }
-        egui.request_repaint();
-    }
-}
-
-fn render(renderer: &Arc<Renderer>, job: &Job) -> Result<RenderedFrame> {
-    let (images, _) = renderer.render(&job.scene, std::slice::from_ref(&job.view))?;
-    let texture = images
-        .into_iter()
-        .next()
-        .and_then(|image| image.texture)
-        .context("render returned no texture")?;
-
-    Ok(RenderedFrame {
-        texture: Some(texture),
-        renderer: renderer.clone(),
-    })
 }

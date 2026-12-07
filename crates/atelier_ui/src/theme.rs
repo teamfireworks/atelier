@@ -1,4 +1,6 @@
+use crate::icons;
 use egui::{Color32, CornerRadius, Margin, Stroke};
+use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct Palette {
@@ -37,7 +39,9 @@ impl Palette {
 
     pub fn raise(&self, steps: i16) -> Color32 {
         let steps = if self.dark { steps } else { -steps };
-        let shift = |channel: u8| (i16::from(channel) + steps).clamp(0, 255) as u8;
+        let shift = |channel: u8| {
+            u8::try_from((i16::from(channel) + steps).clamp(0, 255)).unwrap_or(u8::MAX)
+        };
         let [r, g, b, _] = self.background.to_array();
         Color32::from_rgb(shift(r), shift(g), shift(b))
     }
@@ -73,16 +77,25 @@ impl Palette {
     }
 
     pub fn weak_text(&self) -> Color32 {
-        lerp(self.text, self.background, 0.45)
+        self.text.lerp_to_gamma(self.background, 0.45)
+    }
+
+    pub fn caption(&self) -> Color32 {
+        Color32::from_white_alpha(64)
     }
 
     pub fn selection(&self) -> Color32 {
-        lerp(self.accent, self.background, 0.65)
+        self.accent.lerp_to_gamma(self.background, 0.65)
     }
 
     pub fn on(&self, fill: Color32) -> Color32 {
-        if perceived_lightness(fill) > 0.5 {
-            lerp(fill, Color32::BLACK, 0.85)
+        let lightness = (0.299 * f32::from(fill.r())
+            + 0.587 * f32::from(fill.g())
+            + 0.114 * f32::from(fill.b()))
+            / 255.0;
+
+        if lightness > 0.5 {
+            fill.lerp_to_gamma(Color32::BLACK, 0.85)
         } else {
             Color32::WHITE
         }
@@ -93,34 +106,17 @@ impl Palette {
     }
 
     pub fn tone_hovered(&self, color: Color32) -> Color32 {
-        lerp(color, self.text, 0.15)
+        color.lerp_to_gamma(self.text, 0.15)
     }
 
     pub fn tone_active(&self, color: Color32) -> Color32 {
-        lerp(color, self.text, 0.3)
+        color.lerp_to_gamma(self.text, 0.3)
     }
 
     pub fn divider(&self) -> Color32 {
         let amount = if self.dark { 0.8 } else { 0.2 };
-        lerp(self.background, Color32::BLACK, amount)
+        self.background.lerp_to_gamma(Color32::BLACK, amount)
     }
-}
-
-pub fn lerp(initial: Color32, goal: Color32, alpha: f32) -> Color32 {
-    let lerp = |initial: u8, goal: u8| {
-        (f32::from(initial) + (f32::from(goal) - f32::from(initial)) * alpha).round() as u8
-    };
-
-    Color32::from_rgb(
-        lerp(initial.r(), goal.r()),
-        lerp(initial.g(), goal.g()),
-        lerp(initial.b(), goal.b()),
-    )
-}
-
-fn perceived_lightness(color: Color32) -> f32 {
-    (0.299 * f32::from(color.r()) + 0.587 * f32::from(color.g()) + 0.114 * f32::from(color.b()))
-        / 255.0
 }
 
 #[derive(Clone)]
@@ -131,6 +127,7 @@ pub struct Theme {
     pub row_height: f32,
     pub spacing: f32,
     pub label_fraction: f32,
+    pub tooltip_width: f32,
 
     pub divider_width: f32,
     pub radius: u8,
@@ -144,6 +141,7 @@ impl Default for Theme {
             row_height: 28.0,
             spacing: 6.0,
             label_fraction: 0.5,
+            tooltip_width: 320.0,
             divider_width: 1.0,
             radius: 4,
         }
@@ -160,78 +158,110 @@ impl Theme {
         Self::of_ctx(ui.ctx())
     }
 
+    pub fn fonts() -> egui::FontDefinitions {
+        let mut fonts = egui::FontDefinitions::default();
+
+        for (name, family, data) in [
+            (
+                "Katagami Text",
+                egui::FontFamily::Proportional,
+                include_bytes!("../assets/fonts/KatagamiText.ttf").as_slice(),
+            ),
+            (
+                "Katagami Mono",
+                egui::FontFamily::Monospace,
+                include_bytes!("../assets/fonts/KatagamiMono.ttf").as_slice(),
+            ),
+        ] {
+            fonts
+                .font_data
+                .insert(name.to_owned(), Arc::new(egui::FontData::from_static(data)));
+            fonts
+                .families
+                .entry(family)
+                .or_default()
+                .insert(0, name.to_owned());
+        }
+
+        for style in icons::Style::ALL {
+            style.register(&mut fonts);
+        }
+
+        fonts
+    }
+
     pub fn install(&self, ctx: &egui::Context) {
+        ctx.set_fonts(Self::fonts());
+        ctx.style_mut(|style| self.apply(style));
+        ctx.data_mut(|data| data.insert_temp(egui::Id::NULL, self.clone()));
+    }
+
+    fn apply(&self, style: &mut egui::Style) {
         let c = &self.colors;
         let radius = self.corner_radius();
+        let margin = self.margin();
+        let p = self.spacing;
 
-        ctx.style_mut(|style| {
-            // style.animation_time = 0.0;
+        style.interaction.selectable_labels = false;
 
-            // Why the fuck would you ever want this
-            style.interaction.selectable_labels = false;
+        let s = &mut style.spacing;
+        s.interact_size.y = self.control_height;
+        s.button_padding = egui::vec2(p, 0.0);
+        s.item_spacing = egui::vec2(p, p);
+        s.icon_spacing = p;
+        s.indent = p * 3.0;
+        s.menu_spacing = p;
+        s.menu_margin = margin;
+        s.window_margin = margin;
+        s.icon_width = self.control_height * 0.7;
+        s.icon_width_inner = s.icon_width * 0.5;
+        s.combo_height = self.row_height * 10.0;
+        s.tooltip_width = self.tooltip_width;
 
-            let p = self.spacing;
-            let s = &mut style.spacing;
-            s.interact_size.y = self.control_height;
-            s.button_padding = egui::vec2(p, 0.0);
-            s.item_spacing = egui::vec2(p, p);
-            s.icon_spacing = p;
-            s.indent = p * 3.0;
-            s.menu_spacing = p;
-            s.menu_margin = Margin::same(p as i8);
-            s.window_margin = Margin::same(p as i8);
-            s.icon_width = self.control_height * 0.7;
-            s.icon_width_inner = s.icon_width * 0.5;
-            s.combo_height = self.row_height * 10.0;
-            s.tooltip_width = 320.0;
+        style.visuals = if c.dark {
+            egui::Visuals::dark()
+        } else {
+            egui::Visuals::light()
+        };
+        let v = &mut style.visuals;
 
-            style.visuals = if c.dark {
-                egui::Visuals::dark()
-            } else {
-                egui::Visuals::light()
-            };
-            let v = &mut style.visuals;
+        v.panel_fill = c.background;
+        v.window_fill = c.surface();
+        v.faint_bg_color = c.surface();
+        v.extreme_bg_color = c.sunken();
+        v.text_edit_bg_color = Some(c.sunken());
 
-            v.panel_fill = c.background;
-            v.window_fill = c.surface();
-            v.faint_bg_color = c.surface();
-            v.extreme_bg_color = c.sunken();
-            v.text_edit_bg_color = Some(c.sunken());
+        v.window_corner_radius = radius;
+        v.menu_corner_radius = radius;
+        v.window_stroke = self.divider_stroke();
+        v.window_shadow = egui::Shadow::NONE;
+        v.popup_shadow = egui::Shadow::NONE;
 
-            v.window_corner_radius = radius;
-            v.menu_corner_radius = radius;
-            v.window_stroke = self.divider_stroke();
-            v.window_shadow = egui::Shadow::NONE;
-            v.popup_shadow = egui::Shadow::NONE;
+        v.weak_text_color = Some(c.weak_text());
+        v.hyperlink_color = c.accent;
+        v.warn_fg_color = c.warning;
+        v.error_fg_color = c.danger;
 
-            v.weak_text_color = Some(c.weak_text());
-            v.hyperlink_color = c.accent;
-            v.warn_fg_color = c.warning;
-            v.error_fg_color = c.danger;
+        v.selection.bg_fill = c.selection();
+        v.selection.stroke = Stroke::new(0.0, c.text);
 
-            v.selection.bg_fill = c.selection();
-            v.selection.stroke = Stroke::new(0.0, c.text);
+        v.button_frame = true;
+        v.widgets.noninteractive.bg_stroke = self.divider_stroke();
+        v.widgets.noninteractive.fg_stroke.color = c.text;
 
-            v.button_frame = true;
-            v.widgets.noninteractive.bg_stroke = self.divider_stroke();
-            v.widgets.noninteractive.fg_stroke.color = c.text;
-
-            for (w, fill) in [
-                (&mut v.widgets.inactive, c.control()),
-                (&mut v.widgets.hovered, c.control_hovered()),
-                (&mut v.widgets.active, c.control_active()),
-                (&mut v.widgets.open, c.control_active()),
-            ] {
-                w.bg_fill = fill;
-                w.weak_bg_fill = fill;
-                w.bg_stroke = Stroke::NONE;
-                w.fg_stroke = Stroke::new(1.0, c.text);
-                w.corner_radius = radius;
-                w.expansion = 0.0;
-            }
-        });
-
-        ctx.data_mut(|data| data.insert_temp(egui::Id::NULL, self.clone()));
+        for (w, fill) in [
+            (&mut v.widgets.inactive, c.control()),
+            (&mut v.widgets.hovered, c.control_hovered()),
+            (&mut v.widgets.active, c.control_active()),
+            (&mut v.widgets.open, c.control_active()),
+        ] {
+            w.bg_fill = fill;
+            w.weak_bg_fill = fill;
+            w.bg_stroke = Stroke::NONE;
+            w.fg_stroke = Stroke::new(1.0, c.text);
+            w.corner_radius = radius;
+            w.expansion = 0.0;
+        }
     }
 
     pub fn corner_radius(&self) -> CornerRadius {
@@ -242,17 +272,25 @@ impl Theme {
         Stroke::new(self.divider_width, self.colors.divider())
     }
 
-    pub fn divider_margin(&self) -> i8 {
-        self.divider_width.round() as i8
+    pub fn margin(&self) -> Margin {
+        Margin::same(Self::to_margin(self.spacing))
     }
 
     pub fn interact_margin(&self) -> Margin {
-        Margin::symmetric(self.spacing as i8, 0)
+        Margin::symmetric(Self::to_margin(self.spacing), 0)
     }
 
     pub fn frame(&self) -> egui::Frame {
         egui::Frame::new()
             .fill(self.colors.background)
             .inner_margin(self.spacing)
+    }
+
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "egui margins are i8, theme spacing is tiny"
+    )]
+    fn to_margin(value: f32) -> i8 {
+        value.round() as i8
     }
 }

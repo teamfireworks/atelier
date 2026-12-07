@@ -9,6 +9,7 @@ authors.workspace = true
 [dependencies]
 anyhow.workspace = true
 atelier_place.workspace = true
+atelier_ui.workspace = true
 eframe.workspace = true
 egui.workspace = true
 glam.workspace = true

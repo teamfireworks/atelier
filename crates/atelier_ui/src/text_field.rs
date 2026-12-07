@@ -15,8 +15,8 @@ impl<'a> TextField<'a> {
         }
     }
 
-    pub fn hint(mut self, hint_text: impl Into<egui::WidgetText>) -> Self {
-        self.hint = hint_text.into();
+    pub fn hint(mut self, hint: impl Into<egui::WidgetText>) -> Self {
+        self.hint = hint.into();
         self
     }
 
@@ -26,7 +26,7 @@ impl<'a> TextField<'a> {
     }
 }
 
-impl<'a> egui::Widget for TextField<'a> {
+impl egui::Widget for TextField<'_> {
     fn ui(self, ui: &mut egui::Ui) -> egui::Response {
         let theme = Theme::of(ui);
         egui::TextEdit::singleline(self.text)

@@ -13,6 +13,10 @@ pub enum Texture {
 }
 
 impl Texture {
+    pub fn is_available(&self) -> bool {
+        matches!(self, Self::Available(..))
+    }
+
     pub fn present(&mut self, frame: RenderedFrame, graphics: &Graphics) {
         let view = frame
             .texture()

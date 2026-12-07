@@ -1,15 +1,13 @@
-use crate::recents::place::RecentPlace;
-use std::{
-    path::{Path, PathBuf},
-    time::SystemTime,
-};
-
 pub mod place;
+pub mod sort;
 pub mod view;
+
+use crate::recents::place::RecentPlace;
+use std::{path::Path, time::SystemTime};
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Recents {
-    pub places: Vec<place::RecentPlace>,
+    places: Vec<RecentPlace>,
 }
 
 impl Recents {
@@ -26,47 +24,26 @@ impl Recents {
         eframe::set_value(storage, Self::KEY, self);
     }
 
-    pub fn places(&self) -> &[RecentPlace] {
-        &self.places
+    pub fn iter(&self) -> impl Iterator<Item = &RecentPlace> {
+        self.places.iter()
     }
 
-    pub fn get_mut(&mut self, path: &std::path::Path) -> Option<&mut RecentPlace> {
-        self.places.iter_mut().find(|place| place.path == path)
-    }
-
-    pub fn opened(&mut self, path: PathBuf, name: String) {
-        let now = SystemTime::now();
-        let size = RecentPlace::read_size(&path);
+    pub fn opened(&mut self, path: &Path) {
         let place = match self.places.iter().position(|place| place.path == path) {
             Some(index) => {
                 let mut place = self.places.remove(index);
-                place.name = name;
-                place.modified = now;
-                place.size = size;
+                place.touch();
                 place
             }
-
-            None => RecentPlace {
-                path,
-                name,
-                modified: now,
-                pinned: false,
-                thumbnail: None,
-                size,
-            },
+            None => RecentPlace::new(
+                path.to_path_buf(),
+                SystemTime::now(),
+                RecentPlace::read_size(path),
+            ),
         };
 
         self.places.insert(0, place);
         self.trim();
-
-        let mut unpinned = 0;
-        self.places.retain(|place| {
-            if place.pinned {
-                return true;
-            }
-            unpinned += 1;
-            unpinned <= Self::LIMIT
-        });
     }
 
     pub fn scan(&mut self, root: &Path) {
@@ -80,7 +57,7 @@ impl Recents {
                 Some("rbxl" | "rbxlx")
             );
 
-            if !is_place || self.places.iter().any(|place| place.path == path) {
+            if !is_place || self.contains(path) {
                 continue;
             }
 
@@ -88,21 +65,37 @@ impl Recents {
                 continue;
             };
 
-            self.places.push(RecentPlace {
-                path: path.to_path_buf(),
-                name: path
-                    .file_stem()
-                    .map(|stem| stem.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-                modified: metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH),
-                pinned: false,
-                thumbnail: None,
-                size: Some(metadata.len()),
-            });
+            self.places.push(RecentPlace::new(
+                path.to_path_buf(),
+                metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH),
+                Some(metadata.len()),
+            ));
         }
 
         self.places.sort_by(|a, b| b.modified.cmp(&a.modified));
         self.trim();
+    }
+
+    pub fn contains(&self, path: &Path) -> bool {
+        self.places.iter().any(|place| place.path == path)
+    }
+
+    pub fn toggle_pin(&mut self, path: &Path) {
+        if let Some(place) = self.places.iter_mut().find(|place| place.path == path) {
+            place.pinned = !place.pinned;
+        }
+    }
+
+    pub fn remove(&mut self, path: &Path) {
+        self.places.retain(|place| place.path != path);
+    }
+
+    pub fn clear(&mut self) {
+        self.places.clear();
+    }
+
+    pub fn prune_missing(&mut self) {
+        self.places.retain(|place| place.path.exists());
     }
 
     fn trim(&mut self) {
@@ -114,13 +107,5 @@ impl Recents {
             unpinned += 1;
             unpinned <= Self::LIMIT
         });
-    }
-
-    pub fn remove(&mut self, path: &std::path::Path) {
-        self.places.retain(|place| place.path != path);
-    }
-
-    pub fn prune_missing(&mut self) {
-        self.places.retain(|place| place.path.exists());
     }
 }
