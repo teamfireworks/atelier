@@ -12,3 +12,6 @@ target_wasm
 # https://github.com/lycheeverse/lychee
 .lycheecache
 .cache
+
+# Please dont slime me out
+crates/atelier_editor/assets/PLACEHOLDER_RobloxCustom

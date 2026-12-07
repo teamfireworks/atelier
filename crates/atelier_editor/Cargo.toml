@@ -1,0 +1,20 @@
+[package]
+name = "atelier_editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+atelier_place.workspace = true
+atelier_ui.workspace = true
+atelier_viewport.workspace = true
+egui.workspace = true
+egui_ltreeview.workspace = true
+egui_tiles.workspace = true
+include_dir.workspace = true
+ree.workspace = true
+
+[lints]
+workspace = true

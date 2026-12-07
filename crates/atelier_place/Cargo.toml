@@ -1,0 +1,18 @@
+[package]
+name = "atelier_place"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+glam.workspace = true
+log.workspace = true
+ree.workspace = true
+rbx_binary.workspace = true
+rbx_dom_weak.workspace = true
+
+[lints]
+workspace = true
