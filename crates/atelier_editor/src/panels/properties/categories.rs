@@ -1,4 +1,5 @@
-use crate::{Editor, panels::properties::values};
+use atelier_place::datatypes;
+use atelier_session::Session;
 use std::collections::HashSet;
 
 pub struct Category {
@@ -15,21 +16,22 @@ pub struct Property {
     pub instance_class: Option<Box<str>>,
 }
 
-pub fn categorize(editor: &Editor, ids: &[ree::InstanceId], search: &str) -> Vec<Category> {
+pub fn categorize(session: &Session, ids: &[ree::InstanceId], search: &str) -> Vec<Category> {
     let Some((&first, rest)) = ids.split_first() else {
         return Vec::new();
     };
 
-    let others: Vec<Vec<(String, Property)>> = rest.iter().map(|&id| collect(editor, id)).collect();
+    let others: Vec<Vec<(String, Property)>> =
+        rest.iter().map(|&id| collect(session, id)).collect();
     let search = search.to_lowercase();
     let mut categories: Vec<Category> = Vec::new();
 
-    'properties: for (category, mut property) in collect(editor, first) {
+    'properties: for (category, mut property) in collect(session, first) {
         if !property.label.to_lowercase().contains(&search) {
             continue;
         }
 
-        let key = values::key(&property.value);
+        let key = datatypes::key(&property.value);
         for other in &others {
             let Some((_, other)) = other.iter().find(|(_, other)| other.name == property.name)
             else {
@@ -37,7 +39,7 @@ pub fn categorize(editor: &Editor, ids: &[ree::InstanceId], search: &str) -> Vec
             };
 
             property.read_only |= other.read_only;
-            property.mixed |= values::key(&other.value) != key;
+            property.mixed |= datatypes::key(&other.value) != key;
         }
 
         let index = match categories.iter().position(|other| other.name == category) {
@@ -63,12 +65,12 @@ pub fn categorize(editor: &Editor, ids: &[ree::InstanceId], search: &str) -> Vec
     categories
 }
 
-fn collect(editor: &Editor, id: ree::InstanceId) -> Vec<(String, Property)> {
-    let reflection = editor.place.reflection();
+fn collect(session: &Session, id: ree::InstanceId) -> Vec<(String, Property)> {
+    let reflection = session.place.reflection();
     let mut properties = Vec::new();
     let mut seen = HashSet::new();
 
-    for class in reflection.class_chain(editor.place.class_id(id)) {
+    for class in reflection.class_chain(session.place.class_id(id)) {
         for info in reflection.own_properties(class) {
             if !seen.insert(info.name) || info.is_deprecated() || !info.permits.allows("Read") {
                 continue;
@@ -85,7 +87,7 @@ fn collect(editor: &Editor, id: ree::InstanceId) -> Vec<(String, Property)> {
                         .unwrap_or_else(|| "Instance".into())
                 });
 
-            let value = match editor.place.get(id, info.name) {
+            let value = match session.place.get(id, info.name) {
                 Some(value) => value,
                 None if instance_class.is_some() => ree::Value::Nil,
                 None => continue,

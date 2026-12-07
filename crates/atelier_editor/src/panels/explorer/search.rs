@@ -1,6 +1,7 @@
 use super::{Explorer, query::Query};
-use crate::{Editor, panels::explorer::nodes::sorted_children};
+use crate::panels::explorer::nodes::sorted_children;
 use atelier_place::DomVersion;
+use atelier_session::Session;
 
 pub struct Search {
     source: String,
@@ -12,41 +13,41 @@ pub struct Search {
 }
 
 impl Search {
-    pub fn new(editor: &Editor, source: &str) -> Option<Self> {
+    pub fn new(session: &Session, source: &str) -> Option<Self> {
         let query = Query::parse(source)?;
         let mut search = Self {
             source: source.to_owned(),
-            dom_version: editor.place.dom_version(),
+            dom_version: session.place.dom_version(),
             roots: Vec::new(),
             matches: Vec::new(),
             matched: Default::default(),
             children: Default::default(),
         };
 
-        search.roots = editor
+        search.roots = session
             .place
-            .children(editor.place.world().game)
+            .children(session.place.world().game)
             .into_iter()
-            .filter(|&id| search.visit(editor, &query, id))
+            .filter(|&id| search.visit(session, &query, id))
             .collect();
 
         Some(search)
     }
 
-    pub fn is_stale(&self, editor: &Editor, source: &str) -> bool {
-        self.source != source || self.dom_version != editor.place.dom_version()
+    pub fn is_stale(&self, session: &Session, source: &str) -> bool {
+        self.source != source || self.dom_version != session.place.dom_version()
     }
 
-    fn visit(&mut self, editor: &Editor, query: &Query, id: ree::InstanceId) -> bool {
-        let matched = query.matches(editor, id);
+    fn visit(&mut self, session: &Session, query: &Query, id: ree::InstanceId) -> bool {
+        let matched = query.matches(session, id);
         if matched {
             self.matches.push(id);
             self.matched.insert(id);
         }
 
-        let children: Vec<_> = sorted_children(editor, id)
+        let children: Vec<_> = sorted_children(session, id)
             .into_iter()
-            .filter(|&child| self.visit(editor, query, child))
+            .filter(|&child| self.visit(session, query, child))
             .collect();
 
         let visible = matched || !children.is_empty();

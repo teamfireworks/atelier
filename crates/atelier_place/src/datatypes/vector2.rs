@@ -1,4 +1,4 @@
-use crate::panels::properties::values::number;
+use crate::datatypes::number;
 use rbx_dom_weak::types::Vector2;
 
 pub fn format(v: Vector2) -> String {

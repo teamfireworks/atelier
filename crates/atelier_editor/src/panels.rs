@@ -1,10 +1,7 @@
+use crate::panels::{explorer::Explorer, output::Output, properties::Properties};
+use atelier_session::Session;
 use atelier_ui::theme::Theme;
 use atelier_viewport::{Viewport, graphics::Graphics};
-
-use crate::{
-    Editor,
-    panels::{explorer::Explorer, output::Output, properties::Properties},
-};
 
 pub mod explorer;
 pub mod output;
@@ -28,7 +25,7 @@ pub struct Panels {
 }
 
 pub struct PanelBehavior<'a> {
-    pub editor: &'a mut Editor,
+    pub session: &'a mut Session,
     pub graphics: &'a mut Graphics,
     pub panels: &'a mut Panels,
     pub theme: Theme,
@@ -86,12 +83,12 @@ impl<'a> egui_tiles::Behavior<Pane> for PanelBehavior<'a> {
         pane: &mut Pane,
     ) -> egui_tiles::UiResponse {
         match pane {
-            Pane::Explorer => self.panels.explorer.show(ui, self.editor),
-            Pane::Properties => self.panels.properties.show(ui, self.editor),
+            Pane::Explorer => self.panels.explorer.show(ui, self.session),
+            Pane::Properties => self.panels.properties.show(ui, self.session),
             Pane::Viewport => self
                 .panels
                 .viewport
-                .show(ui, &self.editor.place, self.graphics),
+                .show(ui, &self.session.place, self.graphics),
             _ => {}
         };
         egui_tiles::UiResponse::None

@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 mod camera;
 pub mod graphics;
-mod math;
 mod render_thread;
 mod scene;
 mod texture;

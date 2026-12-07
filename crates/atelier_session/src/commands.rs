@@ -1,4 +1,4 @@
-use crate::Editor;
+use crate::Session;
 
 #[derive(Clone, Debug)]
 pub enum Command {
@@ -24,24 +24,24 @@ pub enum Command {
 }
 
 impl Command {
-    pub fn run(self, editor: &mut Editor) -> anyhow::Result<()> {
+    pub fn run(self, session: &mut Session) -> anyhow::Result<()> {
         match self {
             Self::Insert { parent, class } => {
-                let child = editor.place.insert(parent, class)?;
-                editor.selection = vec![child];
+                let child = session.place.insert(parent, class)?;
+                session.selection = vec![child];
             }
 
-            Self::SetSelection(selection) => editor.selection = selection,
+            Self::SetSelection(selection) => session.selection = selection,
 
             Self::SetProperty { id, name, value } => {
-                editor.place.set(id, name, value)?;
+                session.place.set(id, name, value)?;
             }
 
-            Self::Reparent { ids, parent } => editor.place.reparent(&ids, parent)?,
+            Self::Reparent { ids, parent } => session.place.reparent(&ids, parent)?,
 
             Self::Destroy(ids) => {
-                editor.place.delete(&ids)?;
-                editor.selection.retain(|id| editor.place.is_in_game(*id));
+                session.place.delete(&ids)?;
+                session.selection.retain(|id| session.place.is_in_game(*id));
             }
         };
 

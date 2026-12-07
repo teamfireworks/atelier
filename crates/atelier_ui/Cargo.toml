@@ -9,5 +9,3 @@ authors.workspace = true
 [dependencies]
 egui.workspace = true
 egui-phosphor.workspace = true
-ree.workspace = true
-include_dir.workspace = true

@@ -1,4 +1,4 @@
-use crate::panels::properties::values::{number, vector3};
+use crate::datatypes::{number, vector3};
 use rbx_dom_weak::types::{CFrame, Matrix3, Vector3};
 use ree::world::frame;
 
@@ -58,4 +58,12 @@ fn with_orientation(position: Vector3, degrees: Vector3) -> CFrame {
         frame::from_orientation(glam::Vec3::new(degrees.x, degrees.y, degrees.z)),
         glam::Vec3::new(position.x, position.y, position.z),
     ))
+}
+
+pub fn to_affine(cframe: &CFrame) -> glam::Affine3A {
+    frame::to_affine(cframe)
+}
+
+pub fn from_affine(affine: &glam::Affine3A) -> CFrame {
+    frame::from_affine(affine)
 }

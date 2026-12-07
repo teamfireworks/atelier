@@ -1,4 +1,4 @@
-use crate::panels::properties::values::{number, udim};
+use crate::datatypes::{number, udim};
 use rbx_dom_weak::types::{UDim, UDim2};
 
 pub fn format(v: UDim2) -> String {

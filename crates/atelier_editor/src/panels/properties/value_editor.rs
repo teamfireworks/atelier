@@ -1,4 +1,4 @@
-use crate::panels::properties::values::{self, number};
+use atelier_place::datatypes::{self, number};
 use atelier_ui::text_field::TextField;
 
 pub struct ValueEditor<'a> {
@@ -13,7 +13,7 @@ impl ValueEditor<'_> {
         match &*self.value {
             ree::Value::Number(_) => self.mixed,
             ree::Value::Bool(_) | ree::Value::EnumItem(_) | ree::Value::Color3(_) => false,
-            other => values::format(other).is_some(),
+            other => datatypes::format(other).is_some(),
         }
     }
 
@@ -21,7 +21,7 @@ impl ValueEditor<'_> {
         let current = if self.mixed {
             String::new()
         } else {
-            values::format(self.value).unwrap_or_default()
+            datatypes::format(self.value).unwrap_or_default()
         };
 
         let hint = if self.mixed { "Mixed" } else { "" };
@@ -29,7 +29,7 @@ impl ValueEditor<'_> {
 
         if let Some(text) = committed
             && text != current
-            && let Some(value) = values::parse(self.value, &text)
+            && let Some(value) = datatypes::parse(self.value, &text)
         {
             *self.value = value;
             response.mark_changed();
@@ -104,9 +104,9 @@ impl egui::Widget for &mut ValueEditor<'_> {
                 response
             }
 
-            v => {
-                ui.add(egui::Label::new(egui::RichText::new(values::summary(v)).weak()).truncate())
-            }
+            v => ui.add(
+                egui::Label::new(egui::RichText::new(datatypes::summary(v)).weak()).truncate(),
+            ),
         }
     }
 }

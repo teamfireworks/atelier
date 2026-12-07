@@ -7,15 +7,12 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
-anyhow.workspace = true
 atelier_place.workspace = true
-atelier_menu.workspace = true
+atelier_session.workspace = true
 atelier_ui.workspace = true
 atelier_viewport.workspace = true
 egui.workspace = true
-egui_extras.workspace = true
 egui_ltreeview.workspace = true
 egui_tiles.workspace = true
-glam.workspace = true
-rbx_dom_weak.workspace = true
+include_dir.workspace = true
 ree.workspace = true

@@ -1,5 +1,4 @@
-use crate::math::{cframe, to_glam};
-use atelier_place::Place;
+use atelier_place::{Place, datatypes::cframe};
 use glam::{Vec3, vec3};
 use rbx_dom_weak::types::CFrame;
 
@@ -47,8 +46,9 @@ impl Freecam {
     }
 
     pub fn from_cframe(start: CFrame, fov: f32) -> Self {
-        let (position, rotation) = to_glam(start);
-        let look = -rotation.z_axis;
+        let affine = cframe::to_affine(&start);
+        let position = Vec3::from(affine.translation);
+        let look = -Vec3::from(affine.matrix3.z_axis);
 
         Self {
             position,
@@ -122,13 +122,14 @@ impl Freecam {
     pub fn cframe(&self) -> CFrame {
         let (sy, cy) = self.yaw.sin_cos();
         let (sp, cp) = self.pitch.sin_cos();
-        cframe(
-            self.position.to_array(),
-            [
-                [cy, sy * sp, sy * cp],
-                [0.0, cp, -sp],
-                [-sy, cy * sp, cy * cp],
-            ],
-        )
+        let rotation = glam::Mat3::from_cols(
+            vec3(cy, 0.0, -sy),
+            vec3(sy * sp, cp, cy * sp),
+            vec3(sy * cp, -sp, cy * cp),
+        );
+        cframe::from_affine(&glam::Affine3A::from_mat3_translation(
+            rotation,
+            self.position,
+        ))
     }
 }

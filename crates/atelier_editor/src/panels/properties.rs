@@ -1,18 +1,17 @@
-use crate::{
-    Editor, Pick,
-    commands::Command,
-    panels::properties::{
-        categories::{Property, categorize},
-        row::Row,
-        values::{editor::ValueEditor, instance::InstanceField},
-    },
+use crate::panels::properties::{
+    categories::{Property, categorize},
+    instance_field::InstanceField,
+    row::Row,
+    value_editor::ValueEditor,
 };
-use atelier_place::Place;
+use atelier_place::{Place, datatypes};
+use atelier_session::{Pick, Session, commands::Command};
 use atelier_ui::{text_field::TextField, theme::Theme, toolbar::Toolbar};
 
 mod categories;
+mod instance_field;
 mod row;
-mod values;
+mod value_editor;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Node {
@@ -36,7 +35,7 @@ pub struct Properties {
 impl Properties {
     fn add_categories(
         builder: &mut egui_ltreeview::TreeViewBuilder<Node>,
-        editor: &mut Editor,
+        session: &mut Session,
         ids: &[ree::InstanceId],
         search: &str,
     ) {
@@ -44,9 +43,9 @@ impl Properties {
         let mut pick_request = None;
 
         {
-            let categories = categorize(editor, ids, search);
-            let picking = editor.picking.as_ref().map(|pick| pick.name);
-            let place = &editor.place;
+            let categories = categorize(session, ids, search);
+            let picking = session.picking.as_ref().map(|pick| pick.name);
+            let place = &session.place;
             let reflection = place.reflection();
 
             for category in categories {
@@ -96,7 +95,7 @@ impl Properties {
         }
 
         if let Some((name, class)) = pick_request {
-            editor.picking = match editor.picking.take() {
+            session.picking = match session.picking.take() {
                 Some(pick) if pick.name == name => None,
                 _ => Some(Pick {
                     ids: ids.to_vec(),
@@ -108,7 +107,7 @@ impl Properties {
 
         for (name, value) in changes {
             for &id in ids {
-                editor.commands.push(Command::SetProperty {
+                session.commands.push(Command::SetProperty {
                     id,
                     name,
                     value: value.clone(),
@@ -170,7 +169,7 @@ impl Properties {
         let components = if mixed {
             Vec::new()
         } else {
-            values::components(value)
+            datatypes::components(value)
         };
 
         let mut changed = false;
@@ -211,7 +210,7 @@ impl Properties {
                 &mut component,
                 false,
             ) {
-                values::set_component(value, index, &component);
+                datatypes::set_component(value, index, &component);
                 changed = true;
             }
             path.pop();
@@ -221,7 +220,7 @@ impl Properties {
         changed
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui, editor: &mut Editor) {
+    pub fn show(&mut self, ui: &mut egui::Ui, session: &mut Session) {
         ui.spacing_mut().item_spacing.y = 0.0;
         ui.spacing_mut().interact_size.y = Theme::of(ui).row_height;
 
@@ -233,12 +232,12 @@ impl Properties {
             );
         });
 
-        if editor.selection.is_empty() {
+        if session.selection.is_empty() {
             ui.centered_and_justified(|ui| ui.weak("Nothing selected"));
             return;
         }
 
-        let ids = editor.selection.clone();
+        let ids = session.selection.clone();
 
         egui::ScrollArea::vertical()
             .auto_shrink(false)
@@ -249,7 +248,7 @@ impl Properties {
                     .allow_drag_and_drop(false)
                     .allow_multi_selection(false)
                     .show_state(ui, &mut self.tree, |builder| {
-                        Self::add_categories(builder, editor, &ids, &self.search);
+                        Self::add_categories(builder, session, &ids, &self.search);
                     })
             });
     }

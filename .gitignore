@@ -14,4 +14,4 @@ target_wasm
 .cache
 
 # Please dont slime me out
-crates/atelier_ui/assets/PLACEHOLDER_RobloxCustom
+crates/atelier_editor/assets/PLACEHOLDER_RobloxCustom

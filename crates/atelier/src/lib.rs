@@ -1,11 +1,11 @@
-use std::sync::Arc;
-
 use atelier_browser::{Browser, recents::Recents};
-use atelier_editor::{Editor, view::EditorView};
+use atelier_editor::view::EditorView;
 use atelier_place::Place;
+use atelier_session::Session;
 use atelier_ui::theme::Theme;
 use atelier_viewport::graphics::Graphics;
 use log::warn;
+use std::sync::Arc;
 
 pub enum Screen {
     Browser(Browser),
@@ -59,7 +59,7 @@ impl eframe::App for App {
                         .unwrap_or_default();
 
                     self.screen =
-                        Screen::Editor(EditorView::new(Editor::new(place), self.graphics.clone()));
+                        Screen::Editor(EditorView::new(Session::new(place), self.graphics.clone()));
 
                     self.recents.opened(path, name);
                 }
