@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use atelier_browser::{Browser, recents::Recents};
 use atelier_editor::{Editor, view::EditorView};
 use atelier_place::Place;
 use atelier_ui::theme::Theme;
+use atelier_viewport::graphics::Graphics;
 use log::warn;
 
 pub enum Screen {
@@ -11,6 +14,7 @@ pub enum Screen {
 
 pub struct App {
     screen: Screen,
+    graphics: Graphics,
     recents: Recents,
 }
 
@@ -18,7 +22,7 @@ impl App {
     pub const NAME: &'static str = "Atelier";
     pub const ID: &'static str = "org.teamfireworks.Atelier";
 
-    pub fn new(cc: &eframe::CreationContext) -> Self {
+    pub fn new(cc: &eframe::CreationContext, gpu: Arc<ror::render::gpu::Gpu>) -> Self {
         egui_extras::install_image_loaders(&cc.egui_ctx);
         atelier_ui::fonts::install(&cc.egui_ctx);
         Theme::default().install(&cc.egui_ctx);
@@ -26,8 +30,13 @@ impl App {
         let mut recents = Recents::load(cc.storage);
         recents.prune_missing();
 
+        let state_dir = eframe::storage_dir(Self::ID).unwrap_or_else(|| ".atelier".into());
+        let assets = ror_assets::AssetConfig::new(state_dir.join("ror"));
+        let graphics = Graphics::new(gpu, cc, assets).expect("viewport renderer");
+
         Self {
             screen: Screen::Browser(Browser::default()),
+            graphics,
             recents,
         }
     }
@@ -49,7 +58,9 @@ impl eframe::App for App {
                         .map(|s| s.to_string_lossy().into_owned())
                         .unwrap_or_default();
 
-                    self.screen = Screen::Editor(EditorView::new(Editor::new(place)));
+                    self.screen =
+                        Screen::Editor(EditorView::new(Editor::new(place), self.graphics.clone()));
+
                     self.recents.opened(path, name);
                 }
             },

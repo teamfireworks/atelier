@@ -4,17 +4,20 @@ use crate::{
     panels::{PanelBehavior, PanelTree, Panels, default_tree, flatten_tabs},
 };
 use atelier_ui::theme::Theme;
+use atelier_viewport::graphics::Graphics;
 
 pub struct EditorView {
     pub editor: Editor,
+    pub graphics: Graphics,
     pub panels: Panels,
     pub panel_tree: PanelTree,
 }
 
 impl EditorView {
-    pub fn new(editor: Editor) -> Self {
+    pub fn new(editor: Editor, graphics: Graphics) -> Self {
         Self {
             editor,
+            graphics,
             panels: Panels::default(),
             panel_tree: default_tree(),
         }
@@ -42,6 +45,7 @@ impl EditorView {
                 self.panel_tree.ui(
                     &mut PanelBehavior {
                         editor: &mut self.editor,
+                        graphics: &mut self.graphics,
                         panels: &mut self.panels,
                         theme,
                     },

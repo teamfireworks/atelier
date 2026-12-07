@@ -9,7 +9,8 @@ use atelier_ui::{
 
 pub fn sorted_children(editor: &Editor, id: ree::InstanceId) -> Vec<ree::InstanceId> {
     let mut children = editor.place.children(id);
-    children.sort_by_cached_key(|&child| editor.place.name(child).to_lowercase());
+    children
+        .sort_by_cached_key(|&child| (editor.place.class_name(child), editor.place.name(child)));
     children
 }
 

@@ -31,7 +31,7 @@ fn main() -> anyhow::Result<()> {
     eframe::run_native(
         App::NAME,
         options,
-        Box::new(move |cc| Ok(Box::new(App::new(&cc)))),
+        Box::new(move |cc| Ok(Box::new(App::new(&cc, gpu)))),
     )
     .map_err(anyhow::Error::new)
 }
