@@ -83,7 +83,9 @@ Post 0.1:
 ## Legal
 
 Atelier reads and writes Roblox file formats so it can work with existing
-places. Atelier does not include any Roblox Studio code.
+places.
+
+Atelier itself does not include any Roblox Studio code.
 
 ### Trademarks
 
