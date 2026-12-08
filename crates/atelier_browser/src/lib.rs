@@ -55,7 +55,7 @@ impl Browser {
             .add(
                 Button::default()
                     .leading_icon(icons::FOLDER, icons::Style::Regular)
-                    .text("Import"),
+                    .text("Open"),
             )
             .clicked()
         {

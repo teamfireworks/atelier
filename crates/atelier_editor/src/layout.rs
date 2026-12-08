@@ -5,6 +5,7 @@ use atelier_place::session::Session;
 use atelier_ui::theme::Theme;
 use atelier_viewport::{Viewport, graphics::Graphics};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
     Explorer,
     Output,
@@ -91,7 +92,7 @@ impl egui_tiles::Behavior<Pane> for Behavior<'_> {
 }
 
 pub struct Layout {
-    tree: egui_tiles::Tree<Pane>,
+    pub tree: egui_tiles::Tree<Pane>,
 }
 
 impl Default for Layout {

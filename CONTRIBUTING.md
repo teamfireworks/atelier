@@ -17,9 +17,9 @@ felt, such as the viewport. Measure before and after.
 
 ### Things Belong on Types
 
-If a function works on a type, it should be a method on that type, or an
-associated function. Broadly, avoid free functions. A function that needs more
-than a few arguments should usually be a struct.
+If a function is mainly about one type, make it a method or associated function
+on that type. Don't create a new type just to hold a function. A function that
+needs more than a few arguments should usually take a struct.
 
 ## Style Guide
 

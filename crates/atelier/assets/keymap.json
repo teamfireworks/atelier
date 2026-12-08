@@ -1,0 +1,18 @@
+{
+	"app.open": [
+		"Cmd+O"
+	],
+	"app.close": [
+		"Cmd+W"
+	],
+	"edit.delete": [
+		"Delete",
+		"Backspace"
+	],
+	"edit.select_all": [
+		"Cmd+A"
+	],
+	"edit.deselect": [
+		"Escape"
+	]
+}

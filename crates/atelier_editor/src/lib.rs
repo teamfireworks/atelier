@@ -1,3 +1,4 @@
+pub mod actions;
 mod class_icons;
 pub mod explorer;
 pub mod inserter;
@@ -7,12 +8,15 @@ pub mod picker;
 pub mod properties;
 pub mod status_bar;
 
+use std::rc::Rc;
+
 use crate::{
     inserter::Inserter,
     layout::{Behavior, Layout, Panels},
     picker::Picker,
     status_bar::StatusBar,
 };
+use atelier_actions::action::Registry;
 use atelier_place::session::Session;
 use atelier_ui::theme::Theme;
 use atelier_viewport::graphics::Graphics;
@@ -20,6 +24,8 @@ use atelier_viewport::graphics::Graphics;
 pub struct Editor {
     session: Session,
     graphics: Graphics,
+
+    pub actions: Rc<Registry<Self>>,
     picker: Picker,
     inserter: Inserter,
     panels: Panels,
@@ -34,6 +40,8 @@ impl Editor {
         Self {
             session,
             graphics,
+
+            actions: Rc::new(Self::actions()),
             picker: Picker::default(),
             inserter: Inserter::default(),
             panels: Panels::default(),

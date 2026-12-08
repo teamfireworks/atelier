@@ -193,6 +193,7 @@ name = "atelier"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "atelier_actions",
  "atelier_browser",
  "atelier_editor",
  "atelier_place",
@@ -203,6 +204,7 @@ dependencies = [
  "egui_extras",
  "env_logger",
  "log",
+ "rfd",
  "ror",
  "ror-assets",
  "wgpu",
@@ -213,10 +215,10 @@ name = "atelier_actions"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "atelier_ui",
  "egui",
- "egui-phosphor",
+ "log",
  "muda",
+ "serde_json",
 ]
 
 [[package]]
@@ -238,6 +240,8 @@ dependencies = [
 name = "atelier_editor"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
+ "atelier_actions",
  "atelier_place",
  "atelier_ui",
  "atelier_viewport",

@@ -1,8 +1,8 @@
 use crate::{Place, command::Command, history::History};
 
 pub struct Session {
-    pub(crate) place: Place,
-    pub(crate) selection: Vec<ree::InstanceId>,
+    pub place: Place,
+    pub selection: Vec<ree::InstanceId>,
     pending: Vec<Command>,
     history: History,
 }

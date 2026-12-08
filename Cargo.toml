@@ -29,6 +29,7 @@ timeago = "=0.6.1"
 walkdir = "2.5.1"
 
 # Atelier
+atelier_actions = { path = "crates/atelier_actions" }
 atelier_browser = { path = "crates/atelier_browser" }
 atelier_editor = { path = "crates/atelier_editor" }
 atelier_place = { path = "crates/atelier_place" }
