@@ -82,16 +82,14 @@ Post 0.1:
 
 ## Legal
 
-Atelier reads and writes Roblox file formats so it can work with existing
-places.
+Roblox and Roblox Studio are trademarks of Roblox Corporation. Luau is a
+trademark of Roblox Corporation. Atelier is an independent project by Brooke
+Nguyen under the Team Fireworks name. Atelier is not affiliated with, sponsored
+by, or endorsed by Roblox Corporation.
 
-Atelier itself does not include any Roblox Studio code.
-
-### Trademarks
-
-Roblox, Roblox Studio, and Luau are trademark of Roblox Corporation, registered
-in the United States and other countries. Other product and company names
-mentioned herein may be trademarks of their respective companies.
+For interoperability, Atelier reads and writes Roblox file formats so it can
+work with existing places. Atelier itself does not include any Roblox Studio
+code or assets.
 
 ### License
 
@@ -102,13 +100,16 @@ version.
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY
 WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
-PARTICULAR PURPOSE. See the GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License along with
-this program. If not, see <https://www.gnu.org/licenses/>.
+PARTICULAR PURPOSE. See the [GNU General Public License](./LICENSE) for more
+details.
 
 <div align="center">
 	<a href="./LICENSE">
 		<img src="https://www.gnu.org/graphics/gplv3-with-text-136x68.png" alt="GNU General Public License Version 3" />
 	</a>
 </div>
+
+The Atelier and Team Fireworks names, logo and wordmark are not covered by the
+GPL. While forks are welcome, please give yours a different name and logo so
+people don't confuse it with the official project. Please ask before submitting
+changes to the branding artwork.
