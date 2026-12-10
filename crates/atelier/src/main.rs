@@ -1,38 +1,27 @@
 use atelier::App;
-use eframe::egui_wgpu;
-use std::sync::Arc;
+use iced::Color;
+use shadcn_iced::prelude::*;
 
-fn main() -> anyhow::Result<()> {
-    env_logger::init();
-
-    let gpu = Arc::new(ror::render::gpu::Gpu::new().expect("no usable GPU"));
-    gpu.device.set_device_lost_callback(|reason, message| {
-        log::error!("lost gpu device: {reason:?}: {message}");
-    });
-
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title(App::NAME)
-            .with_app_id(App::ID),
-
-        renderer: eframe::Renderer::Wgpu,
-        wgpu_options: egui_wgpu::WgpuConfiguration {
-            wgpu_setup: egui_wgpu::WgpuSetup::Existing(egui_wgpu::WgpuSetupExisting {
-                instance: gpu.instance.clone(),
-                adapter: gpu.adapter.clone(),
-                device: gpu.device.clone(),
-                queue: gpu.queue.clone(),
-            }),
-            ..Default::default()
-        },
-
-        ..Default::default()
-    };
-
-    eframe::run_native(
-        App::NAME,
-        options,
-        Box::new(move |cc| Ok(Box::new(App::new(cc, gpu)?))),
-    )
-    .map_err(anyhow::Error::new)
+fn main() -> iced::Result {
+    iced::application(App::new, App::update, App::view)
+        .title(App::title)
+        .theme(|_: &App| {
+            shadcn_iced::theme::dark()
+                .accent(shadcn_iced::theme::Accent::Green)
+                .radius_preset(shadcn_iced::theme::Radius::Small)
+                .palette(|p| {
+                    p.background = Color::from_rgb8(0x1c, 0x1c, 0x1c);
+                    p.card = Color::from_rgb8(0x24, 0x24, 0x24);
+                    p.popover = p.card;
+                    p.sidebar = Color::from_rgb8(0x20, 0x20, 0x20);
+                    p.muted = Color::from_rgb8(0x2c, 0x2c, 0x2c);
+                    p.border = Color::from_rgb8(0x36, 0x36, 0x36);
+                    p.input = p.border;
+                })
+                .radius(8.0)
+                .name("Atelier")
+                .build()
+        })
+        .shadcn_iced()
+        .run()
 }
