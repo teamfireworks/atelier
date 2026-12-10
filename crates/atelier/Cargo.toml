@@ -7,22 +7,9 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
-anyhow.workspace = true
-atelier_actions.workspace = true
-atelier_browser.workspace = true
-atelier_editor.workspace = true
-atelier_place.workspace = true
-atelier_ui.workspace = true
-atelier_viewport.workspace = true
-eframe.workspace = true
-env_logger.workspace = true
-egui_extras.workspace = true
-egui.workspace = true
-log.workspace = true
-rfd.workspace = true
-ror.workspace = true
-ror_assets.workspace = true
-wgpu.workspace = true
+atelier_projects.workspace = true
+iced.workspace = true
+shadcn-iced.workspace = true
 
 [lints]
 workspace = true

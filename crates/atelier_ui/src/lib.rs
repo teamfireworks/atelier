@@ -1,8 +1,14 @@
-pub mod button;
-pub mod commit_field;
-pub mod context_menu;
-pub mod cover_image;
-pub mod icons;
-pub mod text_field;
-pub mod theme;
-pub mod toolbar;
+pub fn add(left: u64, right: u64) -> u64 {
+    left + right
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_works() {
+        let result = add(2, 2);
+        assert_eq!(result, 4);
+    }
+}

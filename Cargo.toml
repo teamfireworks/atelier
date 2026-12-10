@@ -12,62 +12,11 @@ license = "GPL-3.0-or-later"
 authors = ["Brooke Nguyen <rniraclefire@pm.me>"]
 
 [workspace.dependencies]
+iced = "=0.14.0"
+shadcn-iced = { git = "https://github.com/r4ai/shadcn-iced.git" }
+wgpu = "27.0.1"
 
-# General
-anyhow = "=1.0.100"
-clap = { version = "4.6.10", features = ["derive"] }
-env_logger = "0.11.8"
-glam = "=0.30.10"
-image = { version = "0.25", default-features = false, features = ["png"] }
-include_dir = "0.7.4"
-log = "0.4.27"
-muda = "0.22.0"
-rfd = "0.18.0"
-serde = { version = "1.0.219", features = ["derive"] }
-serde_json = "=1.0.145"
-timeago = "=0.6.1"
-walkdir = "2.5.1"
-
-# Atelier
-atelier_actions = { path = "crates/atelier_actions" }
-atelier_browser = { path = "crates/atelier_browser" }
-atelier_editor = { path = "crates/atelier_editor" }
-atelier_place = { path = "crates/atelier_place" }
-atelier_viewport = { path = "crates/atelier_viewport" }
-atelier_ui = { path = "crates/atelier_ui" }
-
-# Egui
-egui = "=0.33.3"
-eframe = { version = "=0.33.3", default-features = false, features = [
-	"default_fonts",
-	"wgpu",
-	"persistence",
-] }
-egui_tiles = "0.14"
-egui_ltreeview = "0.6.1"
-egui_extras = { version = "=0.33.0", features = ["image"] }
-egui-phosphor = { version = "0.11", features = ["fill"] }
-wgpu = { version = "27.0.1", default-features = false, features = [
-	"std",
-	"wgsl",
-	"metal",
-	"vulkan",
-	"dx12",
-] }
-
-# rbx-dom
-rbx_dom_weak = "=4.2.0"
-rbx_binary = "=2.0.1"
-
-# Anime Vanguards
-ror = { git = "https://github.com/Anime-Vanguards/roblox-object-renderer", tag = "v0.22.0" }
-ror_assets = { git = "https://github.com/Anime-Vanguards/roblox-object-renderer", package = "ror-assets", tag = "v0.22.0" }
-ree = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", package = "roblox-engine-emulator", tag = "v0.23.0" }
-rur = { git = "https://github.com/Anime-Vanguards/roblox-ui-renderer", package = "rur-native", tag = "v0.23.0" }
-
-[patch.crates-io]
-luau0-src = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", tag = "v0.23.0" }
-mlua-sys = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", tag = "v0.23.0" }
+atelier_projects = { path = "crates/atelier_projects" }
 
 [profile.dev]
 opt-level = 1
