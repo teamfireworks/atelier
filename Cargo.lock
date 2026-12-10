@@ -215,6 +215,7 @@ name = "atelier_actions"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "atelier_ui",
  "egui",
  "log",
  "muda",
@@ -2272,8 +2273,8 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "luau0-src"
-version = "0.22.0+luau748"
-source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.20.0#2a7a902a2169f27ee5535ac3457dd95cc3252d1e"
+version = "0.22.0+luau749"
+source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.23.0#fbe428221cb4f6486562d3247fdd00116452a6d0"
 dependencies = [
  "cc",
 ]
@@ -2281,7 +2282,7 @@ dependencies = [
 [[package]]
 name = "lune-roblox"
 version = "0.3.4"
-source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.20.0#2a7a902a2169f27ee5535ac3457dd95cc3252d1e"
+source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.23.0#fbe428221cb4f6486562d3247fdd00116452a6d0"
 dependencies = [
  "glam",
  "lune-utils",
@@ -2298,7 +2299,7 @@ dependencies = [
 [[package]]
 name = "lune-utils"
 version = "0.3.4"
-source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.20.0#2a7a902a2169f27ee5535ac3457dd95cc3252d1e"
+source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.23.0#fbe428221cb4f6486562d3247fdd00116452a6d0"
 dependencies = [
  "console",
  "dunce",
@@ -2444,7 +2445,7 @@ dependencies = [
 [[package]]
 name = "mlua-sys"
 version = "0.13.0"
-source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.20.0#2a7a902a2169f27ee5535ac3457dd95cc3252d1e"
+source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.23.0#fbe428221cb4f6486562d3247fdd00116452a6d0"
 dependencies = [
  "cc",
  "cfg-if",
@@ -3649,8 +3650,8 @@ dependencies = [
 
 [[package]]
 name = "roblox-engine-emulator"
-version = "0.20.0"
-source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.20.0#2a7a902a2169f27ee5535ac3457dd95cc3252d1e"
+version = "0.23.0"
+source = "git+https://github.com/Anime-Vanguards/roblox-engine-emulator?tag=v0.23.0#fbe428221cb4f6486562d3247fdd00116452a6d0"
 dependencies = [
  "base64 0.13.1",
  "cc",
@@ -3695,8 +3696,8 @@ dependencies = [
 
 [[package]]
 name = "ror"
-version = "0.19.0"
-source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.19.0#0ac343e14c56484cc67ed4e66edf1bd50e15a252"
+version = "0.22.0"
+source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.22.0#d717386d3aae068e273e087d3ff4830abbc4d532"
 dependencies = [
  "anyhow",
  "ash",
@@ -3719,10 +3720,10 @@ dependencies = [
  "rbx_reflection 7.0.0",
  "rbx_reflection_database 3.0.1+roblox-741",
  "rbx_xml 3.0.1",
- "ror-archive 0.19.0",
+ "ror-archive 0.22.0",
  "ror-assets",
  "ror-image",
- "ror-mesh 0.19.0",
+ "ror-mesh 0.22.0",
  "serde",
  "serde_json",
  "wgpu",
@@ -3746,8 +3747,8 @@ dependencies = [
 
 [[package]]
 name = "ror-archive"
-version = "0.19.0"
-source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.19.0#0ac343e14c56484cc67ed4e66edf1bd50e15a252"
+version = "0.22.0"
+source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.22.0#d717386d3aae068e273e087d3ff4830abbc4d532"
 dependencies = [
  "blake3",
  "crc32fast",
@@ -3760,8 +3761,8 @@ dependencies = [
 
 [[package]]
 name = "ror-assets"
-version = "0.19.0"
-source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.19.0#0ac343e14c56484cc67ed4e66edf1bd50e15a252"
+version = "0.22.0"
+source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.22.0#d717386d3aae068e273e087d3ff4830abbc4d532"
 dependencies = [
  "blake3",
  "flate2",
@@ -3775,8 +3776,8 @@ dependencies = [
 
 [[package]]
 name = "ror-image"
-version = "0.19.0"
-source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.19.0#0ac343e14c56484cc67ed4e66edf1bd50e15a252"
+version = "0.22.0"
+source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.22.0#d717386d3aae068e273e087d3ff4830abbc4d532"
 dependencies = [
  "flate2",
  "image",
@@ -3798,8 +3799,8 @@ dependencies = [
 
 [[package]]
 name = "ror-mesh"
-version = "0.19.0"
-source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.19.0#0ac343e14c56484cc67ed4e66edf1bd50e15a252"
+version = "0.22.0"
+source = "git+https://github.com/Anime-Vanguards/roblox-object-renderer?tag=v0.22.0#d717386d3aae068e273e087d3ff4830abbc4d532"
 dependencies = [
  "draco-core",
  "lz4_flex 0.13.2",

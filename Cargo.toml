@@ -60,14 +60,14 @@ rbx_dom_weak = "=4.2.0"
 rbx_binary = "=2.0.1"
 
 # Anime Vanguards
-ror = { git = "https://github.com/Anime-Vanguards/roblox-object-renderer", tag = "v0.19.0" }
-ror_assets = { git = "https://github.com/Anime-Vanguards/roblox-object-renderer", package = "ror-assets", tag = "v0.19.0" }
-ree = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", package = "roblox-engine-emulator", tag = "v0.20.0" }
-rur = { git = "https://github.com/Anime-Vanguards/roblox-ui-renderer", package = "rur-native", tag = "v0.20.0" }
+ror = { git = "https://github.com/Anime-Vanguards/roblox-object-renderer", tag = "v0.22.0" }
+ror_assets = { git = "https://github.com/Anime-Vanguards/roblox-object-renderer", package = "ror-assets", tag = "v0.22.0" }
+ree = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", package = "roblox-engine-emulator", tag = "v0.23.0" }
+rur = { git = "https://github.com/Anime-Vanguards/roblox-ui-renderer", package = "rur-native", tag = "v0.23.0" }
 
 [patch.crates-io]
-luau0-src = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", tag = "v0.20.0" }
-mlua-sys = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", tag = "v0.20.0" }
+luau0-src = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", tag = "v0.23.0" }
+mlua-sys = { git = "https://github.com/Anime-Vanguards/roblox-engine-emulator", tag = "v0.23.0" }
 
 [profile.dev]
 opt-level = 1

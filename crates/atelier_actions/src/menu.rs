@@ -1,3 +1,5 @@
+use atelier_ui::theme::Theme;
+
 use crate::{
     action::{ActionId, Actions},
     keymap::Keymap,
@@ -37,7 +39,7 @@ impl MenuItem {
     ) -> Option<ActionId> {
         match self {
             Self::Separator => {
-                ui.separator();
+                ui.add(egui::Separator::default().spacing(Theme::of(ui).spacing));
                 None
             }
 
@@ -119,6 +121,8 @@ impl MenuBar {
     ) -> Option<ActionId> {
         egui::MenuBar::new()
             .ui(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.spacing_mut().button_padding.x = Theme::of(ui).spacing;
                 let mut clicked = None;
                 for menu in &self.0 {
                     clicked = menu.show(ui, actions, keymap).or(clicked);

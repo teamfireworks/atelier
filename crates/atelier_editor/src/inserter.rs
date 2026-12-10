@@ -15,6 +15,7 @@ pub struct Inserter {
 impl Inserter {
     const CLOSE: egui::KeyboardShortcut =
         egui::KeyboardShortcut::new(egui::Modifiers::NONE, egui::Key::Escape);
+
     const VISIBLE_ROWS: f32 = 10.0;
 
     pub fn is_active(&self) -> bool {
