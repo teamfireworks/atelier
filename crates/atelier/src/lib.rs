@@ -1,47 +1,53 @@
+use atelier_ui::load_icons;
+use iced::Task;
+
 #[derive(Debug, Clone)]
 pub enum Message {
-    Projects(atelier_projects::Message),
+    Home(atelier_home::Message),
+    IconsLoaded,
 }
 
-pub enum View {
-    Projects(atelier_projects::Projects),
+pub enum Screen {
+    Home(atelier_home::Home),
 }
 
 pub struct App {
-    pub view: View,
+    pub screen: Screen,
 }
 
 impl App {
-    pub const NAME: &'static str = "Atelier";
     pub const ID: &'static str = "org.teamfireworks.Atelier";
 
-    pub fn new() -> Self {
-        Self {
-            view: View::Projects(atelier_projects::Projects::default()),
-        }
-    }
-
-    pub fn update(&mut self, message: Message) -> iced::Task<Message> {
-        match (&mut self.view, message) {
-            (View::Projects(browser), Message::Projects(message)) => {
-                match browser.update(message) {
-                    _ => {}
-                }
-            }
-        }
-
-        iced::Task::none()
+    pub fn new() -> (Self, Task<Message>) {
+        (
+            Self {
+                screen: Screen::Home(atelier_home::Home::default()),
+            },
+            load_icons(Message::IconsLoaded),
+        )
     }
 
     pub fn title(&self) -> String {
-        match &self.view {
-            _ => "Atelier".into(),
+        match &self.screen {
+            Screen::Home(home) => home.title(),
         }
     }
 
+    pub fn update(&mut self, message: Message) -> Task<Message> {
+        match (&mut self.screen, message) {
+            (Screen::Home(home), Message::Home(message)) => match home.update(message) {
+                _ => {}
+            },
+
+            (_, _) => {}
+        }
+
+        Task::none()
+    }
+
     pub fn view(&self) -> iced::Element<'_, Message> {
-        match &self.view {
-            View::Projects(browser) => browser.view().map(Message::Projects),
+        match &self.screen {
+            Screen::Home(home) => home.view().map(Message::Home),
         }
     }
 }

@@ -1,14 +1,18 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+mod branding;
+mod icons;
+pub mod theme;
+pub use branding::*;
+pub use icons::*;
+
+use iced::{Application, Program};
+use shadcn_iced::ApplicationExt;
+
+pub trait AtelierApplication {
+    fn atelier(self) -> Self;
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+impl<P: Program> AtelierApplication for Application<P> {
+    fn atelier(self) -> Self {
+        theme::fonts(self).shadcn_iced()
     }
 }

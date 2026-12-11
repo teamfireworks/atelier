@@ -1,5 +1,5 @@
 [package]
-name = "atelier_projects"
+name = "atelier_home"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,8 +7,10 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+atelier_ui.workspace = true
 iced.workspace = true
 shadcn-iced.workspace = true
+open.workspace = true
 
 [lints]
 workspace = true
